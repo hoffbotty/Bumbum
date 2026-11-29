@@ -568,7 +568,7 @@
       A.setMediaRoute(!A.mediaRoute);
       try { localStorage.setItem('bb-mediaroute', A.mediaRoute ? '1' : '0'); } catch (e) { /* */ }
       UI.renderMuteBtn();
-      UI.toast(A.mediaRoute ? 'Ton über Medien-Ausgabe (trotz Stummschalter)' : 'Normale Audio-Ausgabe');
+      UI.toast(A.mediaRoute ? 'Stumm-Umgehung an – falls es leiert, wieder ausschalten' : 'Normale Audio-Ausgabe (stabil)', 3500);
       A.preview({ engine: 'KICK', decay: 0.3, level: 0.6 }, 60, 0.2);
     });
     $('#noticeOpen').addEventListener('click', () => { window.open(BB.WEB_URL, '_blank', 'noopener'); });

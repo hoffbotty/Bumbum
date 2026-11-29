@@ -10,6 +10,7 @@
     if (A.ctx.state !== 'running') A.ctx.resume();
     S.playing = true; S.step = 0; S.queue = []; S.recent = [];
     S.nextTime = A.ctx.currentTime + 0.06;
+    if (A.mediaRoute) A.resyncMediaRoute();
     clearInterval(S.timer);
     S.timer = setInterval(S.tick, 20);
     S.tick();

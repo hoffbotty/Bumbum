@@ -43,7 +43,8 @@
       await restoreSamples();
       document.getElementById('startOverlay').hidden = true;
       let pref = null; try { pref = localStorage.getItem('bb-mediaroute'); } catch (e) { /* */ }
-      if (BB.Audio.isIOS && pref !== '0') BB.Audio.setMediaRoute(true);
+      // Stumm-Umgehung nur noch, wenn ausdrücklich eingeschaltet (sie kann auf iOS leiern)
+      if (BB.Audio.isIOS && pref === '1') BB.Audio.setMediaRoute(true);
       BB.UI.renderMuteBtn();
       BB.UI.flash('BUMBUM', `READY ${BB.project.bpm.toFixed(1)}`, 1600);
       BB.Audio.preview({ engine: 'KICK', decay: 0.3, level: 0.6 }, 60, 0.2);

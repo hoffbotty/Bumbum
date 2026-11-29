@@ -31,6 +31,18 @@ registerProcessor('bb-crusher',BBCrusher);`;
     return b;
   }
 
+  /* Summe der 6 "808-Metall"-Rechtecke einmal vorberechnen (spart viel CPU bei Hi-Hats) */
+  function makeHatBuffer(ctx) {
+    const sr = ctx.sampleRate, len = Math.round(sr * 0.5), b = ctx.createBuffer(1, len, sr), d = b.getChannelData(0);
+    const fs = [2, 3, 4.16, 5.43, 6.79, 8.21].map((m) => 40 * m);
+    for (let i = 0; i < len; i++) {
+      let v = 0; const t = i / sr;
+      for (const f of fs) v += ((t * f) % 1) < 0.5 ? 1 : -1;
+      d[i] = v;
+    }
+    return b;
+  }
+
   function driveCurve(a) {
     const n = 2048, c = new Float32Array(n);
     const k = 1 + a * 40;
@@ -152,7 +164,7 @@ registerProcessor('bb-crusher',BBCrusher);`;
       let d = 1, s = 0, w = 0;
       if (fx && fx.mode === 'insert') {
         if (a > 0.01) { d = 0; s = 1; w = 1; fx.set(a); }
-      } else if (fx) { d = 1; s = 1; w = a; fx.set(a); }
+      } else if (fx) { d = 1; s = a > 0.01 ? 1 : 0; w = a; fx.set(a); }
       this.dry.gain.setTargetAtTime(d, t, 0.01);
       this.send.gain.setTargetAtTime(s, t, 0.01);
       this.wet.gain.setTargetAtTime(w, t, 0.01);
@@ -189,7 +201,7 @@ registerProcessor('bb-crusher',BBCrusher);`;
       { const s = send('BUILD'); this.bHp = ctx.createBiquadFilter(); this.bHp.type = 'highpass'; this.bHp.Q.value = 2;
         s.connect(this.bHp); this.bHp.connect(this.out);
         this.bRevSend = g(); this.bRevSend.gain.value = 0; this.bHp.connect(this.bRevSend);
-        const cv = ctx.createConvolver(); cv.buffer = A.irLong; this.bRevSend.connect(cv); cv.connect(this.out);
+        const cv = this.bCv = ctx.createConvolver(); cv.buffer = A.irLong; cv.connect(this.out);
         const ns = ctx.createBufferSource(); ns.buffer = A.noise; ns.loop = true;
         this.nBp = ctx.createBiquadFilter(); this.nBp.type = 'bandpass'; this.nBp.Q.value = 3;
         this.nGain = g(); this.nGain.gain.value = 0;
@@ -205,12 +217,29 @@ registerProcessor('bb-crusher',BBCrusher);`;
         s.connect(this.rIn); this.rIn.connect(this.rDl); this.rDl.connect(this.rFb); this.rFb.connect(this.rDl);
         this.rDl.connect(this.rOut); this.rOut.connect(this.out); this.sends.ROLL.gain.value = 1; this.rollRate = 0; }
       // CRUSH
-      { const s = send('CRUSH'); this.cr = crusherNode(ctx); s.connect(this.cr.input); this.cr.output.connect(this.out); }
+      { send('CRUSH'); this.cr = crusherNode(ctx); this.cr.output.connect(this.out); }
       this.active = null;
+    }
+    lazy(type, on) {
+      clearTimeout(this._lazyT);
+      const link = (a, b) => { try { a.connect(b); } catch (e) { /* */ } };
+      const unlink = (a, b) => { try { a.disconnect(b); } catch (e) { /* */ } };
+      if (on) {
+        if (type === 'BUILD' && !this._bOn) { link(this.bRevSend, this.bCv); this._bOn = true; }
+        if (type === 'CRUSH' && !this._cOn) { link(this.sends.CRUSH, this.cr.input); this._cOn = true; }
+      } else {
+        // nach dem Ausklingen trennen, damit idle nichts mitrechnet
+        this._lazyT = setTimeout(() => {
+          if (this.active) return;
+          if (this._bOn) { unlink(this.bRevSend, this.bCv); this._bOn = false; }
+          if (this._cOn) { unlink(this.sends.CRUSH, this.cr.input); this._cOn = false; }
+        }, 3500);
+      }
     }
     engage(type, x, y) {
       const t = this.ctx.currentTime;
       this.active = type;
+      this.lazy(type, true);
       Object.entries(this.sends).forEach(([k, s]) => { if (k !== 'ROLL') s.gain.setTargetAtTime(k === type ? 1 : 0, t, 0.005); });
       const keepDry = type === 'DELAY' || type === 'ROLL';
       this.dry.gain.setTargetAtTime(keepDry ? 1 : 0, t, 0.005);
@@ -283,6 +312,7 @@ registerProcessor('bb-crusher',BBCrusher);`;
       this.nGain.gain.setTargetAtTime(0, t, 0.05); this.bRevSend.gain.setTargetAtTime(0, t, 0.3);
       this.dlFb.gain.setTargetAtTime(0, t, 0.2);
       this.active = null;
+      this.lazy(null, false);
     }
   }
 
@@ -296,6 +326,17 @@ registerProcessor('bb-crusher',BBCrusher);`;
     g.gain.exponentialRampToValueAtTime(0.0001, t + atk + len);
     return g;
   }
+  /* Wenn alle Quellen einer Stimme geendet haben, den Ausgang trennen.
+     Sonst rechnen Filter (Nachklang-Logik des Browsers) endlos weiter und die CPU-Last wächst mit jedem Ton. */
+  function autoCleanup(srcs, out) {
+    if (V.noCleanup) return;
+    let left = srcs.length;
+    if (!left) { try { out.disconnect(); } catch (e) { /* */ } return; }
+    const done = () => { if (--left <= 0) { try { out.disconnect(); } catch (e) { /* */ } } };
+    srcs.forEach((s) => { s.onended = done; });
+  }
+  V.autoCleanup = autoCleanup;
+
   function osc(ctx, type, f, t) { const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); return o; }
   function noiseSrc(ctx, noise, t) { const s = ctx.createBufferSource(); s.buffer = noise; s.loop = true; s.loopStart = Math.random(); return s; }
 
@@ -357,7 +398,12 @@ registerProcessor('bb-crusher',BBCrusher);`;
         case 'HH CL': case 'HH OP': {
           const open = eng === 'HH OP';
           const mix = ctx.createGain(); mix.gain.value = 0.25;
-          [2, 3, 4.16, 5.43, 6.79, 8.21].forEach((m) => start(osc(ctx, 'square', 40 * m * r, t)).connect(mix));
+          if (res.hat) {
+            const hs = ctx.createBufferSource(); hs.buffer = res.hat; hs.loop = true; hs.playbackRate.value = r;
+            start(hs).connect(mix);
+          } else {
+            [2, 3, 4.16, 5.43, 6.79, 8.21].forEach((m) => start(osc(ctx, 'square', 40 * m * r, t)).connect(mix));
+          }
           const n = start(noiseSrc(ctx, res.noise, t)); const ng = ctx.createGain(); ng.gain.value = 0.5; n.connect(ng); ng.connect(mix);
           const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 10000; bp.Q.value = 0.8;
           const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 7000;
@@ -387,6 +433,7 @@ registerProcessor('bb-crusher',BBCrusher);`;
       }
       gate.gain.setValueAtTime(1, t);
       srcs.forEach((s) => s.stop(end + 0.05));
+      autoCleanup(srcs, gate);
       if (hooks) hooks(end);
       return { release() {} };
     }
@@ -396,7 +443,7 @@ registerProcessor('bb-crusher',BBCrusher);`;
     amp.connect(f);
     let natural = Infinity;
     if (eng === 'SAMPLE') {
-      if (!S || !S.buf) { try { f.disconnect(); } catch (e) {} return { release() {} }; }
+      if (!S || !S.buf) { try { gate.disconnect(); } catch (e) {} return { release() {} }; }
       const src = ctx.createBufferSource(); src.buffer = S.buf;
       const D = S.buf.duration, meta = P.sample;
       let off, len, rate = Math.pow(2, P.pitch / 12);
@@ -446,6 +493,7 @@ registerProcessor('bb-crusher',BBCrusher);`;
       natural = P.decay > 0.97 ? Infinity : t + atk + dec * 3;
     }
 
+    autoCleanup(srcs, gate);
     const stopAll = (te) => { srcs.forEach((s) => { try { s.stop(te); } catch (e) {} }); };
     if (dur != null) {
       const ge = Math.min(natural, t + Math.max(dur, atk + 0.005));
@@ -506,6 +554,7 @@ registerProcessor('bb-crusher',BBCrusher);`;
     A.noise = ctx.createBuffer(1, len, ctx.sampleRate);
     const nd = A.noise.getChannelData(0); for (let i = 0; i < len; i++) nd[i] = Math.random() * 2 - 1;
     A.irLong = makeIR(ctx, 2.6, 3);
+    A.hat = makeHatBuffer(ctx);
     try {
       const url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
       if (!ctx.audioWorklet) throw new Error('no worklet');
@@ -551,6 +600,24 @@ registerProcessor('bb-crusher',BBCrusher);`;
     }
     A.mediaRoute = on;
   };
+  /* Safari spielt MediaStreams oft minimal zu langsam ab → wird langsamer/tiefer.
+     Wächter: misst, wie weit das <audio>-Element hinter der Audio-Uhr zurückfällt, und synchronisiert neu. */
+  A.resyncMediaRoute = function () {
+    if (!A.mediaRoute || !A.routeEl) return;
+    const el = A.routeEl;
+    el.srcObject = null; el.srcObject = A.mediaDest.stream;
+    const pr = el.play(); if (pr && pr.catch) pr.catch(() => {});
+    A._drift = null;
+  };
+  setInterval(() => {
+    if (!A.mediaRoute || !A.routeEl || A.routeEl.paused) { A._drift = null; return; }
+    const now = { c: A.ctx.currentTime, e: A.routeEl.currentTime };
+    if (!A._drift) { A._drift = now; return; }
+    if (now.e === A._drift.e) return; // Browser meldet keine Abspielzeit → Wächter nicht nutzbar
+    const lag = (now.c - A._drift.c) - (now.e - A._drift.e);
+    if (lag > 0.05) A.resyncMediaRoute();
+    else if (now.c - A._drift.c > 60) A._drift = now;
+  }, 2000);
   A.ensureMediaRoute = function () {
     if (A.mediaRoute && A.routeEl && A.routeEl.paused) { const pr = A.routeEl.play(); if (pr && pr.catch) pr.catch(() => {}); }
   };
@@ -562,7 +629,7 @@ registerProcessor('bb-crusher',BBCrusher);`;
     const P = Object.assign(BB.defaultPart(params.engine), params);
     if (params.syn) P.syn = BB.mergeSyn(params.syn);
     A.prevChain.apply(P);
-    V.trigger(A.ctx, A.prevChain.input, P, A.ctx.currentTime + 0.01, midi, 0.95, dur || 0.4, { noise: A.noise }, null);
+    V.trigger(A.ctx, A.prevChain.input, P, A.ctx.currentTime + 0.01, midi, 0.95, dur || 0.4, { noise: A.noise, hat: A.hat }, null);
   };
   A.previewBuffer = function (buf) {
     if (!A.ready || !buf) return;
@@ -582,7 +649,7 @@ registerProcessor('bb-crusher',BBCrusher);`;
     const P = BB.project.parts[i];
     A.lastTrig[i] = t;
     const hooks = (e) => {}; hooks.part = i;
-    return V.trigger(A.ctx, A.parts[i].input, P, t, midi, vel, dur, { noise: A.noise }, A.samples[i], hooks);
+    return V.trigger(A.ctx, A.parts[i].input, P, t, midi, vel, dur, { noise: A.noise, hat: A.hat }, A.samples[i], hooks);
   };
 
   A.now = () => (A.ctx ? A.ctx.currentTime : 0);

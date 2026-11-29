@@ -142,6 +142,7 @@
     }
     gate.connect(dest);
     srcs.forEach((s) => s.start(t));
+    BB.Voices.autoCleanup(srcs, gate);
 
     const voice = {
       note, gate, end: Infinity,
