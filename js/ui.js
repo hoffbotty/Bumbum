@@ -558,6 +558,7 @@
     });
     $('#openLibrary').addEventListener('click', () => UI.open('libraryOverlay'));
     $('#openPiano').addEventListener('click', () => UI.open('pianoOverlay'));
+    $('#openPractice').addEventListener('click', () => UI.open('practiceOverlay'));
     $('#openSynth').addEventListener('click', () => UI.open('synthOverlay'));
     $('#openSampler').addEventListener('click', () => UI.open('samplerOverlay'));
     $('#openMixer').addEventListener('click', () => UI.open('mixerOverlay'));
@@ -716,6 +717,7 @@
     const held = {};
     window.addEventListener('keydown', (e) => {
       if (e.target.closest && e.target.closest('input,select,textarea')) return;
+      if (!$('#practiceOverlay').hidden) return; // Drumpad-Modus hat eigene Tasten
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const k = e.key.toLowerCase();
       if (k === ' ') { e.preventDefault(); BB.Seq.toggle(); return; }

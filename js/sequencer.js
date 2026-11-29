@@ -5,11 +5,11 @@
 
   S.sec16 = () => 60 / BB.project.bpm / 4;
 
-  S.start = function () {
+  S.start = function (at) {
     const A = BB.Audio; if (!A.ready) return;
     if (A.ctx.state !== 'running') A.ctx.resume();
     S.playing = true; S.step = 0; S.queue = []; S.recent = [];
-    S.nextTime = A.ctx.currentTime + 0.06;
+    S.nextTime = at && at > A.ctx.currentTime ? at : A.ctx.currentTime + 0.06;
     if (A.mediaRoute) A.resyncMediaRoute();
     clearInterval(S.timer);
     S.timer = setInterval(S.tick, 20);

@@ -272,6 +272,7 @@
     return SAMPLES.filter((s) => s.cat === cat).map((s) => ({ kind: 'sample', n: s.n, s }));
   }
 
+  L.PRESETS = PRESETS; L.SAMPLES = SAMPLES; L.presetByName = presetByName;
   L.count = () => Object.values(PRESETS).reduce((a, l) => a + l.length, 0) + SAMPLES.length + KITS.length + BB.Synth.PRESETS.length - 1;
 
   /* Rendern */

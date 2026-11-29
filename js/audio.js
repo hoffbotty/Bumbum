@@ -639,6 +639,7 @@ registerProcessor('bb-crusher',BBCrusher);`;
   };
   A.stopPreview = function () { if (A.prevSrc) { try { A.prevSrc.stop(); } catch (e) {} A.prevSrc = null; } };
 
+  A.createChain = () => new PartChain(A.ctx, A.bus);
   A.applyAll = function () { if (!A.parts) return; BB.project.parts.forEach((p, i) => A.parts[i].apply(p)); };
   A.applyPart = function (i) { if (A.parts) A.parts[i].apply(BB.project.parts[i]); };
   A.syncTempo = function () { if (A.parts) A.parts.forEach((p) => p.sync()); };

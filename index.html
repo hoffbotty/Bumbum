@@ -80,6 +80,7 @@
   </div>
 
   <nav class="toolbar">
+    <button class="tool hot" id="openPractice">🥁 Drumpad üben</button>
     <button class="tool hot" id="openLibrary">📚 Library</button>
     <button class="tool hot" id="openSynth">🎛 Bass Synth</button>
     <button class="tool" id="openPiano">🎹 Piano Roll</button>
@@ -92,6 +93,58 @@
     <button class="tool" id="openHelp">?</button>
   </nav>
 </main>
+
+<!-- DRUMPAD-ÜBUNGSMODUS -->
+<div class="practice" id="practiceOverlay" hidden>
+  <div class="pp-wrap" id="ppWrap">
+    <button class="pp-pad left"><span class="pp-name">Kick</span><span class="pp-key">F</span><span class="pp-gear" role="button" aria-label="Sound wählen">⚙ Sound</span></button>
+    <div class="pp-center" id="ppCenter">
+      <div class="pp-top">
+        <button class="sbtn small" id="ppClose" aria-label="Schließen">✕</button>
+        <span class="pp-title">DRUMPAD</span>
+        <button class="sbtn small" id="ppSetBtn" aria-label="Einstellungen">⚙</button>
+      </div>
+      <div class="lcd pp-lcd" id="ppLcd">
+        <div class="lcd-line" id="ppL1">90 BPM 4/4</div>
+        <div class="lcd-line" id="ppL2">BEREIT</div>
+      </div>
+      <div class="pp-dots" id="ppDots"></div>
+      <div class="pp-ctrl">
+        <button class="tbtn" id="ppMinus">−</button>
+        <button class="tbtn pp-play" id="ppPlay">▶</button>
+        <button class="tbtn" id="ppPlus">+</button>
+        <button class="tbtn" id="ppTap">TAP</button>
+      </div>
+      <div class="pp-feedback" id="ppFeedback">Tippe die Pads im Takt</div>
+      <canvas class="pp-strip" id="ppStrip"></canvas>
+      <div class="pp-stats"><span id="ppStats"></span><button class="pp-reset" id="ppReset">↺</button></div>
+      <div class="pp-settings" id="ppSettings" hidden>
+        <div class="pp-lbl">Taktart</div><div class="seg" id="ppSig"></div>
+        <div class="pp-lbl">Klicks pro Schlag</div><div class="seg" id="ppSub"></div>
+        <div class="pp-lbl">Klick-Sound</div><div class="seg" id="ppSound"></div>
+        <label class="range">Lautstärke <input type="range" id="ppVol" min="0" max="100"></label>
+        <div class="pp-lbl">Stille Takte (Klick setzt aus – du hältst das Tempo)</div><div class="seg" id="ppGap"></div>
+        <div class="pp-lbl">Toleranz</div><div class="seg" id="ppTol"></div>
+        <div class="seg" id="ppCount"></div>
+        <div class="seg" id="ppFollow"></div>
+        <label class="range">Latenz <input type="range" id="ppOffset" min="-120" max="120"><span id="ppOffsetV">0 ms</span></label>
+        <button class="pbtn" id="ppCalib">🎯 Kalibrieren (8× auf den Klick tippen)</button>
+      </div>
+    </div>
+    <button class="pp-pad right"><span class="pp-name">Snare</span><span class="pp-key">J</span><span class="pp-gear" role="button" aria-label="Sound wählen">⚙ Sound</span></button>
+  </div>
+  <div class="pp-pick" id="ppPick" hidden>
+    <div class="pp-pick-in">
+      <div class="phead"><span class="ptitle" id="ppPickTitle">Sound</span><button class="x" id="ppPickClose">✕</button></div>
+      <div class="ptools">
+        <label class="pbtn file">📂 Eigenes Sample<input type="file" id="ppFile" accept="audio/*,.wav,.mp3,.m4a,.aac,.aif,.aiff,.flac,.ogg,.caf" hidden></label>
+        <label class="range">Pad-Lautstärke <input type="range" id="ppPadVol" min="10" max="150"></label>
+      </div>
+      <div class="pp-pick-list" id="ppPickList"></div>
+    </div>
+  </div>
+  <div class="pp-rotate">📱↻ Für zwei Daumen-Pads das iPhone quer drehen</div>
+</div>
 
 <!-- BASS SYNTH -->
 <div class="overlay" id="synthOverlay" hidden>
@@ -279,6 +332,7 @@
     <div class="help">
       <p><b>Library:</b> Tippe auf 📚 Library. Kits laden 7 Sounds plus passendes Pattern, Presets landen auf der gewählten Spur, Samples und Loops (folgen automatisch dem Tempo) ebenso. Antippen = vorhören, Doppeltippen = laden.</p>
       <p><b>Kein Ton am iPhone?</b> Ist oben neben der Uhr eine durchgestrichene Glocke, ist der Stummmodus an – iOS macht dann Web-Audio stumm. Am besten den Stummschalter umlegen. Notlösung: unten „Stumm-Umgehung“ einschalten – der Ton läuft dann wie ein Video, kann aber mit der Zeit leiern (langsamer/tiefer). In der Web-Version in Safari ist die Umgehung meist nicht nötig.</p>
+      <p><b>🥁 Drumpad üben:</b> iPhone quer drehen – links und rechts je ein großes Pad (Tastatur: F und J). ⚙ Sound auf dem Pad wählt Drums, Samples, ein eigenes Sample oder eine deiner Spuren. In der Mitte das Metronom: ▶ Start, −/+ oder übers Display wischen für das Tempo, TAP. Die Anzeige sagt dir, ob du zu früh oder zu spät warst. Unter ⚙: Taktart, 8tel/Triolen/16tel, Klick-Sound, „Stille Takte“ zum Tempo-Halten, Toleranz, Einzählen, Pattern mitlaufen lassen und Latenz-Kalibrierung.</p>
       <p><b>SOUND / SYNTH:</b> Die pinken Tasten am Gerät öffnen die Library (Sound für die gewählte Spur) und den Bass Synth. Auch ein Tipp aufs Display öffnet die Library.</p>
       <p><b>Bass Synth:</b> 2 Oszillatoren (Saw, Square, Pulse, Tri, Sine), Sub, Noise, Unison, Filter LP/HP/BP 12/24 dB mit Drive, Filter- und Amp-Hüllkurve (Punkte in der Grafik ziehen), LFO, Glide, Mono/Poly. Presets oben, 🎲 für Zufall, Keyboard unten zum Ausprobieren.</p>
       <p><b>Spuren:</b> 8 Part-Tasten wählen die Spur. Die 10 Regler (OSC, PITCH, CUTOFF, RESO, EG INT, LEVEL, PAN, ATTACK, DECAY, IFX) gelten für die gewählte Spur. <b>OSC</b> wählt den Klang: Drums, Synths oder SAMPLE.</p>
@@ -323,6 +377,7 @@
 <script src="js/sampler.js"></script>
 <script src="js/synth.js"></script>
 <script src="js/library.js"></script>
+<script src="js/practice.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
