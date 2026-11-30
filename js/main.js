@@ -65,6 +65,7 @@
     BB.Library.init();
     BB.Practice.init();
     BB.Editor.init();
+    BB.SongClub.init();
     document.getElementById('startBtn').addEventListener('click', start, { once: false });
     // Bei jeder Berührung prüfen, ob Audio läuft (iOS unterbricht gern)
     const wake = () => {

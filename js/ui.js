@@ -208,7 +208,7 @@
     UI.lcd(); BB.save();
   };
   UI.setLength = function (len) {
-    BB.project.length = BB.clamp(len, 16, 64);
+    BB.project.length = BB.clamp(len, 16, 128);
     UI.page = Math.min(UI.page, BB.project.length / 16 - 1);
     UI.renderPads(); UI.lcd(); BB.save(); BB.emit('length');
   };
@@ -562,6 +562,7 @@
     $('#openPiano').addEventListener('click', () => UI.open('pianoOverlay'));
     $('#openPractice').addEventListener('click', () => UI.open('practiceOverlay'));
     $('#openGrooves2').addEventListener('click', () => UI.open('grooveOverlay'));
+    $('#openSong2').addEventListener('click', () => UI.open('songOverlay'));
     $('#openSynth').addEventListener('click', () => UI.open('synthOverlay'));
     $('#openSampler').addEventListener('click', () => UI.open('samplerOverlay'));
     $('#openMixer').addEventListener('click', () => UI.open('mixerOverlay'));

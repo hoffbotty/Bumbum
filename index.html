@@ -32,6 +32,7 @@
       <button class="hb" id="heroRec" aria-label="Aufnahme"><span class="ico rec"></span></button>
       <div class="hb-bpm"><button class="hb sm" id="heroMinus">−</button><span><b id="heroBpm">150</b><i class="mono">BPM</i></span><button class="hb sm" id="heroPlus">+</button></div>
       <button class="hb wide acc" id="heroGrooves">GROOVES ▾</button>
+      <button class="hb wide acc" id="heroSong">SONG → CLUB</button>
       <button class="hb" id="heroUndo" title="Rückgängig" disabled>↶</button>
     </div>
     <div class="mono hero-meta" id="heroMeta"></div>
@@ -52,7 +53,7 @@
       <span class="ed-mini"><button class="schip" id="edMute">M</button><button class="schip" id="edSolo">S</button><button class="schip" id="edClear">LEEREN</button></span>
     </div>
     <div class="ed-view grid" id="edView"></div>
-    <div class="ed-pages" id="edPages" hidden><button>01–16</button><button>17–32</button><button>33–48</button><button>49–64</button></div>
+    <div class="ed-pages" id="edPages" hidden></div>
   </section>
 
   <section class="spanel tb" id="tonal">
@@ -121,6 +122,7 @@
 
   <nav class="toolbar">
     <button class="tool hot" id="openGrooves2">🗂 Groove-Datenbank</button>
+    <button class="tool hot" id="openSong2">🎤 Song → Club</button>
     <button class="tool hot" id="openPractice">🥁 Drumpad üben</button>
     <button class="tool hot" id="openLibrary">📚 Library</button>
     <button class="tool hot" id="openSynth">🎛 Bass Synth</button>
@@ -134,6 +136,54 @@
     <button class="tool" id="openHelp">?</button>
   </nav>
 </main>
+
+<!-- SONG → CLUB -->
+<div class="overlay" id="songOverlay" hidden>
+  <div class="panel sc">
+    <div class="phead"><span class="ptitle">SONG → CLUB</span><button class="x" data-close>✕</button></div>
+    <div class="sc-body">
+      <section class="sc-sec">
+        <div class="sc-h"><b>01</b> SONG &amp; AKKORDE</div>
+        <input class="sc-input" id="scTitle" placeholder="Titel deiner Version, z. B. Mein Remix">
+        <div class="sc-row">
+          <input class="sc-input mono sc-chords" id="scChords" placeholder="Am F C G   ·   oder Takte: | Am | F | C G |   ·   Länge: Am:2 F:2">
+          <button class="pbtn" id="scBack" title="Letzten Akkord löschen">⌫</button>
+          <button class="pbtn" id="scClear">Leeren</button>
+        </div>
+        <div class="sc-row"><span class="sc-lbl">Länge pro Akkord</span><div class="seg" id="scPer"></div></div>
+        <div class="sc-timeline" id="scTimeline"></div>
+        <div class="sc-info mono" id="scInfo"></div>
+        <div class="sc-row"><span class="sc-lbl">Akkord-Hilfe: Tonart</span><select id="scKey"></select><div class="seg" id="scMode"></div></div>
+        <div class="sc-dias" id="scDia"></div>
+        <div class="sc-lbl">Typische Akkordfolgen</div>
+        <div class="chips sc-progs" id="scProg"></div>
+      </section>
+      <section class="sc-sec">
+        <div class="sc-h"><b>02</b> CLUB-STIL</div>
+        <div class="seg" id="scGenre"></div>
+        <div class="chips" id="scSubs"></div>
+        <div class="sc-row"><span class="sc-lbl">Drums</span><select id="scGroove" class="sc-grow"></select><span class="sc-lbl">BPM</span><input class="sc-input sc-bpm mono" id="scBpm" type="number" min="60" max="200"></div>
+      </section>
+      <section class="sc-sec">
+        <div class="sc-h"><b>03</b> ROLLEN</div>
+        <div class="sc-lbl">Bass</div><div class="seg" id="scBass"></div>
+        <div class="sc-lbl">Akkorde</div><div class="seg" id="scChordStyle"></div>
+        <div class="sc-lbl">Lead / Melodie</div><div class="seg" id="scLead"></div>
+        <div class="sc-info mono" id="scMelInfo"></div>
+        <div class="sc-row">
+          <span class="sc-lbl">Transponieren</span><button class="pbtn" id="scTDown">−</button><span class="mono sc-trans" id="scTrans">0</span><button class="pbtn" id="scTUp">+</button>
+          <label class="gb-chk"><input type="checkbox" id="scSounds" checked> passende Sounds laden</label>
+        </div>
+      </section>
+    </div>
+    <div class="sc-actions">
+      <button class="pbtn" id="scRecMel">🎹 Melodie einspielen</button>
+      <span class="ed-flex"></span>
+      <button class="pbtn" id="scPreview">▶ Erzeugen &amp; hören</button>
+      <button class="pbtn hot" id="scApply">Club-Version übernehmen</button>
+    </div>
+  </div>
+</div>
 
 <!-- GROOVE-DATENBANK -->
 <div class="overlay" id="grooveOverlay" hidden>
@@ -277,7 +327,7 @@
       <label>Pattern
         <select id="prPatLen">
           <option value="16">1 Takt</option><option value="32">2 Takte</option>
-          <option value="48">3 Takte</option><option value="64">4 Takte</option>
+          <option value="48">3 Takte</option><option value="64">4 Takte</option><option value="96">6 Takte</option><option value="128">8 Takte</option>
         </select>
       </label>
       <button class="pbtn" id="prOctDown">Okt −</button>
@@ -391,6 +441,7 @@
     <div class="help">
       <p><b>Library:</b> Tippe auf 📚 Library. Kits laden 7 Sounds plus passendes Pattern, Presets landen auf der gewählten Spur, Samples und Loops (folgen automatisch dem Tempo) ebenso. Antippen = vorhören, Doppeltippen = laden.</p>
       <p><b>Kein Ton am iPhone?</b> Ist oben neben der Uhr eine durchgestrichene Glocke, ist der Stummmodus an – iOS macht dann Web-Audio stumm. Am besten den Stummschalter umlegen. Notlösung: unten „Stumm-Umgehung“ einschalten – der Ton läuft dann wie ein Video, kann aber mit der Zeit leiern (langsamer/tiefer). In der Web-Version in Safari ist die Umgehung meist nicht nötig.</p>
+      <p><b>🎤 Song → Club:</b> Akkorde eines Songs eintippen (z. B. „Am F C G“, deutsch auch „a F C G“, Takte mit „|“, Längen mit „Am:2“) oder per Akkord-Hilfe/Akkordfolgen einfügen. Stil wählen (House, Tech House, Techno, Electro), Bass-, Akkord- und Lead-Stil festlegen und „Erzeugen &amp; hören“ drücken. Die Hook spielst du mit „Melodie einspielen“ auf Spur 8 ein und übernimmst sie dann mit „Meine Melodie“. Bis 8 Takte.</p>
       <p><b>🗂 Grooves:</b> Oben „GROOVES ▾“ öffnet die Datenbank mit 136 Grooves (House, Tech House, Techno, Electro in je 4–5 Unterstilen). Antippen lädt und spielt den Groove. Danach im Editor jede Spur ändern: <b>GRID</b> (alle Spuren, tippen/ziehen), <b>VEL</b> (Lautstärke pro Step), <b>PITCH</b> (Tonhöhe/Note/Slice), <b>CHANCE</b> (Wahrscheinlichkeit). <b>RANDOM</b> variiert die gewählte Spur passend zum Stil, ↶ bzw. SET macht es rückgängig. Eigene Grooves speicherst du in der Datenbank unter „Meine“.</p>
       <p><b>🥁 Drumpad üben:</b> iPhone quer drehen – links und rechts je ein großes Pad (Tastatur: F und J). ⚙ Sound auf dem Pad wählt Drums, Samples, ein eigenes Sample oder eine deiner Spuren. In der Mitte das Metronom: ▶ Start, −/+ oder übers Display wischen für das Tempo, TAP. Die Anzeige sagt dir, ob du zu früh oder zu spät warst. Unter ⚙: Taktart, 8tel/Triolen/16tel, Klick-Sound, „Stille Takte“ zum Tempo-Halten, Toleranz, Einzählen, Pattern mitlaufen lassen und Latenz-Kalibrierung.</p>
       <p><b>SOUND / SYNTH:</b> Die pinken Tasten am Gerät öffnen die Library (Sound für die gewählte Spur) und den Bass Synth. Auch ein Tipp aufs Display öffnet die Library.</p>
@@ -440,6 +491,7 @@
 <script src="js/practice.js"></script>
 <script src="js/grooves.js"></script>
 <script src="js/editor.js"></script>
+<script src="js/songclub.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

@@ -70,8 +70,17 @@
     $('#edSet').textContent = 'SET ' + String(ED.set).padStart(2, '0');
     const labels = { grid: 'STEPS · ALLE SPUREN', vel: 'VELOCITY PER STEP', pitch: BB.isSynth(p.engine) || p.engine === 'SAMPLE' ? 'NOTE PER STEP' : 'PITCH PER STEP', chance: 'CHANCE PER STEP' };
     $('#edLabel').textContent = labels[ED.tab];
-    $('#edPages').hidden = P().length <= 16;
-    $$('#edPages button').forEach((b, k) => { b.hidden = k * 16 >= P().length; b.classList.toggle('on', k === ED.page); });
+    const pg = $('#edPages'), np = Math.ceil(P().length / 16);
+    pg.hidden = np <= 1;
+    if (pg.children.length !== np) {
+      pg.innerHTML = '';
+      for (let k = 0; k < np; k++) {
+        const b = document.createElement('button'); b.textContent = 'T' + (k + 1);
+        b.addEventListener('click', () => { ED.page = k; ED.follow = false; ED.refresh(); });
+        pg.appendChild(b);
+      }
+    }
+    $$('#edPages button').forEach((b, k) => b.classList.toggle('on', k === ED.page));
     $('#edMute').classList.toggle('on', !!p.mute);
     $('#edSolo').classList.toggle('on', !!p.solo);
   }
@@ -346,7 +355,6 @@
     $$('#edTabs button').forEach((b) => b.addEventListener('click', () => { ED.tab = b.dataset.tab; ED.refresh(); }));
     $('#edRandom').addEventListener('click', randomize);
     $('#edSet').addEventListener('click', () => H.undo());
-    $$('#edPages button').forEach((b, k) => b.addEventListener('click', () => { ED.page = k; ED.follow = false; ED.refresh(); }));
     $('#edMute').addEventListener('click', () => { const p = part(); p.mute = !p.mute; BB.save(); BB.UI.renderParts(); ED.refresh(); });
     $('#edSolo').addEventListener('click', () => { const p = part(); const on = !p.solo; P().parts.forEach((x) => { x.solo = false; }); p.solo = on; BB.save(); ED.refresh(); });
     $('#edClear').addEventListener('click', () => { H.push('Spur leeren'); part().notes = []; BB.save(); BB.emit('notes', BB.UI.part); ED.refresh(); });
@@ -387,6 +395,7 @@
     $('#heroPlus').addEventListener('click', () => BB.UI.setBpm(P().bpm + 1));
     $('#heroUndo').addEventListener('click', () => H.undo());
     $('#heroGrooves').addEventListener('click', () => BB.UI.open('grooveOverlay'));
+    $('#heroSong').addEventListener('click', () => BB.UI.open('songOverlay'));
     $('#tbMode').addEventListener('click', () => { const p = part(); const on = !p.solo; P().parts.forEach((x) => { x.solo = false; }); p.solo = on; BB.save(); ED.refresh(); });
 
     // Browser
