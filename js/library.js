@@ -415,7 +415,7 @@
   async function load(it) {
     if (!it) return;
     if (it.kind === 'synth') { BB.Synth.applyPreset(L.part, it.sy, it.n); BB.UI.toast(`${it.n} → Spur ${L.part + 1} (im SYNTH editierbar)`); }
-    else if (it.kind === 'preset') { L.applyPreset(L.part, it.p); BB.UI.toast(`${it.n} → Spur ${L.part + 1}`); }
+    else if (it.kind === 'preset') { L.applyPreset(L.part, it.p); BB.project.parts[L.part].soundName = it.n; BB.UI.toast(`${it.n} → Spur ${L.part + 1}`); }
     else if (it.kind === 'sample') {
       $('#libLoad').textContent = 'lade …';
       await L.applySample(L.part, it.s);

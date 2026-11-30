@@ -141,7 +141,7 @@
           const p = UI.curPart();
           if (d.id === 'engine') {
             const eng = BB.ENGINES[v];
-            p.engine = eng;
+            p.engine = eng; delete p.soundName;
             if (eng === 'SYNTH' && (p.keyBase === 60 || p.keyBase === 48)) p.keyBase = 36;
             if (BB.isSynth(eng) && p.keyBase === 60) p.keyBase = 48;
             if (!BB.isSynth(eng) && p.keyBase === 48) p.keyBase = 60;
@@ -469,8 +469,9 @@
   function drawTouchpad() {
     const c = $('#touchpad'), g = c.getContext('2d');
     const [w, h, d] = sizeCanvas(c);
+    const AC = document.body.classList.contains('studio') ? '214,168,90' : '255,79,154';
     g.clearRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(255,79,154,0.09)'; g.lineWidth = 1;
+    g.strokeStyle = `rgba(${AC},0.09)`; g.lineWidth = 1;
     for (let i = 1; i < 8; i++) {
       g.beginPath(); g.moveTo((i * w) / 8, 0); g.lineTo((i * w) / 8, h); g.stroke();
       g.beginPath(); g.moveTo(0, (i * h) / 8); g.lineTo(w, (i * h) / 8); g.stroke();
@@ -481,18 +482,18 @@
       g.lineCap = 'round';
       for (let i = 1; i < TP.trail.length; i++) {
         const a = i / TP.trail.length;
-        g.strokeStyle = `rgba(255,90,170,${a * 0.9})`; g.lineWidth = (2 + a * 4) * d;
+        g.strokeStyle = `rgba(${AC},${a * 0.9})`; g.lineWidth = (2 + a * 4) * d;
         g.beginPath(); g.moveTo(TP.trail[i - 1][0] * w, TP.trail[i - 1][1] * h); g.lineTo(TP.trail[i][0] * w, TP.trail[i][1] * h); g.stroke();
       }
     }
     if (TP.active) {
       const x = TP.x * w, y = TP.y * h, R = 46 * d;
       const gr = g.createRadialGradient(x, y, 0, x, y, R);
-      gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.12, 'rgba(255,120,190,0.9)');
-      gr.addColorStop(0.45, 'rgba(255,60,150,0.28)'); gr.addColorStop(1, 'rgba(255,60,150,0)');
+      gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.12, `rgba(${AC},0.9)`);
+      gr.addColorStop(0.45, `rgba(${AC},0.28)`); gr.addColorStop(1, `rgba(${AC},0)`);
       g.fillStyle = gr; g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fill();
     } else {
-      g.fillStyle = 'rgba(255,79,154,0.35)'; g.font = `${11 * d}px Inter, sans-serif`; g.textAlign = 'center';
+      g.fillStyle = `rgba(${AC},0.35)`; g.font = `${11 * d}px Inter, sans-serif`; g.textAlign = 'center';
       g.fillText(BB.project.padFx, w / 2, h / 2 + 4 * d);
     }
   }
@@ -514,14 +515,15 @@
     hist.push(peak); while (hist.length > n) hist.shift();
     g.clearRect(0, 0, w, h);
     const gr = g.createLinearGradient(0, 0, 0, h);
-    gr.addColorStop(0, '#ff8cc6'); gr.addColorStop(0.5, '#ff4f9a'); gr.addColorStop(1, '#ff8cc6');
+    const cs = getComputedStyle(document.body); const w1 = cs.getPropertyValue('--wave1').trim() || '#ff8cc6', w2 = cs.getPropertyValue('--wave2').trim() || '#ff4f9a';
+    gr.addColorStop(0, w1); gr.addColorStop(0.5, w2); gr.addColorStop(1, w1);
     g.fillStyle = gr;
     const off = n - hist.length;
     for (let i = 0; i < hist.length; i++) {
       const a = Math.min(1, hist[i] * 1.1) * (h / 2 - 2) + 0.5 * d;
       g.fillRect((off + i) * bw, h / 2 - a, bw - d, a * 2);
     }
-    $('#liveTag').style.color = peak > 0.02 ? '#ff4f9a' : '';
+    
   }
 
   /* ---------- Render-Loop ---------- */
@@ -559,6 +561,7 @@
     $('#openLibrary').addEventListener('click', () => UI.open('libraryOverlay'));
     $('#openPiano').addEventListener('click', () => UI.open('pianoOverlay'));
     $('#openPractice').addEventListener('click', () => UI.open('practiceOverlay'));
+    $('#openGrooves2').addEventListener('click', () => UI.open('grooveOverlay'));
     $('#openSynth').addEventListener('click', () => UI.open('synthOverlay'));
     $('#openSampler').addEventListener('click', () => UI.open('samplerOverlay'));
     $('#openMixer').addEventListener('click', () => UI.open('mixerOverlay'));

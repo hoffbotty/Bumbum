@@ -188,7 +188,7 @@
     p.syn = BB.mergeSyn(JSON.parse(JSON.stringify(syn)));
     if (p.engine !== 'SYNTH') { p.engine = 'SYNTH'; p.keyBase = 36; }
     p.pitch = 0;
-    if (name) p.synName = name;
+    if (name) { p.synName = name; p.soundName = name; }
     BB.Audio.applyPart(i);
   };
 

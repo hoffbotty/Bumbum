@@ -11,7 +11,7 @@
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=VT323&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&family=VT323&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -23,6 +23,51 @@
 </header>
 
 <main id="app">
+  <section class="hero" id="hero">
+    <div class="mono hero-kicker">BUMBUM / GROOVEBOX <button class="hero-theme" id="themeBtn" title="Look wechseln">◐ LOOK</button></div>
+    <h1 class="hero-title" id="heroTitle">BUMBUM<br>GROOVE</h1>
+    <div class="mono hero-sub" id="heroSub">GROOVEBOX / EIGENES PATTERN</div>
+    <div class="hero-bar">
+      <button class="hb" id="heroPlay" aria-label="Play/Stop"><span class="ico play"></span></button>
+      <button class="hb" id="heroRec" aria-label="Aufnahme"><span class="ico rec"></span></button>
+      <div class="hb-bpm"><button class="hb sm" id="heroMinus">−</button><span><b id="heroBpm">150</b><i class="mono">BPM</i></span><button class="hb sm" id="heroPlus">+</button></div>
+      <button class="hb wide acc" id="heroGrooves">GROOVES ▾</button>
+      <button class="hb" id="heroUndo" title="Rückgängig" disabled>↶</button>
+    </div>
+    <div class="mono hero-meta" id="heroMeta"></div>
+  </section>
+
+  <section class="spanel ed" id="editor">
+    <div class="ed-head"><b id="edTrack">01 KICK</b><span class="mono" id="edInfo">16 STEPS · 1/16 · SWING 0%</span></div>
+    <div class="ed-tracks" id="edTracks"></div>
+    <div class="ed-tools">
+      <div class="stabs" id="edTabs">
+        <button data-tab="grid" class="on">GRID</button><button data-tab="vel">VEL</button><button data-tab="pitch">PITCH</button><button data-tab="chance">CHANCE</button>
+      </div>
+      <span class="ed-flex"></span>
+      <button class="schip" id="edSet" title="Antippen = Rückgängig">SET 01</button>
+      <button class="sbtn2" id="edRandom">RANDOM</button>
+    </div>
+    <div class="ed-sub"><span class="mono" id="edLabel">VELOCITY PER STEP</span>
+      <span class="ed-mini"><button class="schip" id="edMute">M</button><button class="schip" id="edSolo">S</button><button class="schip" id="edClear">LEEREN</button></span>
+    </div>
+    <div class="ed-view grid" id="edView"></div>
+    <div class="ed-pages" id="edPages" hidden><button>01–16</button><button>17–32</button><button>33–48</button><button>49–64</button></div>
+  </section>
+
+  <section class="spanel tb" id="tonal">
+    <div class="ed-head"><b>TONAL BALANCE</b><button class="mono tb-mode" id="tbMode">IN THE MIX</button></div>
+    <div class="tb-bands" id="tbBands">
+      <div class="tb-band"><span class="mono">LOW</span><div class="tb-meter"><i class="tb-fill" style="--b:#6b5f3a"></i></div></div>
+      <div class="tb-band"><span class="mono">LOW MID</span><div class="tb-meter"><i class="tb-fill" style="--b:#5b4f7d"></i></div></div>
+      <div class="tb-band"><span class="mono">HIGH MID</span><div class="tb-meter"><i class="tb-fill" style="--b:#3f5868"></i></div></div>
+      <div class="tb-band"><span class="mono">HIGH</span><div class="tb-meter"><i class="tb-fill" style="--b:#3c6152"></i></div></div>
+    </div>
+    <canvas id="scope"></canvas>
+    <div class="tb-foot mono"><span id="tbStep">00 / STOP</span><span id="tbTime">00:00</span></div>
+    <div class="tb-prog"><i id="tbProg"></i></div>
+    <span id="bpmTag" hidden></span><span id="liveTag" hidden></span>
+  </section>
   <div class="device" id="device">
     <div class="sheen" aria-hidden="true"></div>
 
@@ -74,12 +119,8 @@
     <div class="pads" id="pads"></div>
   </div>
 
-  <div class="scope-wrap">
-    <div class="scope-labels"><span id="bpmTag">150 BPM</span><span id="liveTag">LIVE</span></div>
-    <canvas id="scope"></canvas>
-  </div>
-
   <nav class="toolbar">
+    <button class="tool hot" id="openGrooves2">🗂 Groove-Datenbank</button>
     <button class="tool hot" id="openPractice">🥁 Drumpad üben</button>
     <button class="tool hot" id="openLibrary">📚 Library</button>
     <button class="tool hot" id="openSynth">🎛 Bass Synth</button>
@@ -93,6 +134,24 @@
     <button class="tool" id="openHelp">?</button>
   </nav>
 </main>
+
+<!-- GROOVE-DATENBANK -->
+<div class="overlay" id="grooveOverlay" hidden>
+  <div class="panel gb">
+    <div class="phead"><span class="ptitle">GROOVE-DATENBANK</span><span class="mono gb-count" id="gbCount"></span><button class="x" data-close>✕</button></div>
+    <div class="seg gb-genres" id="gbGenres"></div>
+    <div class="chips gb-subs" id="gbSubs"></div>
+    <div class="ptools">
+      <input class="gb-search" id="gbSearch" type="search" placeholder="Suchen: Name, Stil, Tonart, swing …">
+      <select id="gbSort"><option value="genre">Sortierung: Stil</option><option value="bpm">BPM</option><option value="name">Name</option></select>
+      <label class="gb-chk"><input type="checkbox" id="gbSounds" checked> mit Sounds laden</label>
+      <button class="pbtn" id="gbRandom">🎲 Zufall</button>
+      <button class="pbtn hot" id="gbSave">＋ Aktuelles speichern</button>
+    </div>
+    <div class="gb-list" id="gbList"></div>
+    <p class="hint">Antippen = laden &amp; abspielen. Danach jede Spur im GRID, VEL, PITCH, CHANCE oder in der Piano Roll ändern. ↶ holt dein vorheriges Pattern zurück.</p>
+  </div>
+</div>
 
 <!-- DRUMPAD-ÜBUNGSMODUS -->
 <div class="practice" id="practiceOverlay" hidden>
@@ -332,6 +391,7 @@
     <div class="help">
       <p><b>Library:</b> Tippe auf 📚 Library. Kits laden 7 Sounds plus passendes Pattern, Presets landen auf der gewählten Spur, Samples und Loops (folgen automatisch dem Tempo) ebenso. Antippen = vorhören, Doppeltippen = laden.</p>
       <p><b>Kein Ton am iPhone?</b> Ist oben neben der Uhr eine durchgestrichene Glocke, ist der Stummmodus an – iOS macht dann Web-Audio stumm. Am besten den Stummschalter umlegen. Notlösung: unten „Stumm-Umgehung“ einschalten – der Ton läuft dann wie ein Video, kann aber mit der Zeit leiern (langsamer/tiefer). In der Web-Version in Safari ist die Umgehung meist nicht nötig.</p>
+      <p><b>🗂 Grooves:</b> Oben „GROOVES ▾“ öffnet die Datenbank mit 136 Grooves (House, Tech House, Techno, Electro in je 4–5 Unterstilen). Antippen lädt und spielt den Groove. Danach im Editor jede Spur ändern: <b>GRID</b> (alle Spuren, tippen/ziehen), <b>VEL</b> (Lautstärke pro Step), <b>PITCH</b> (Tonhöhe/Note/Slice), <b>CHANCE</b> (Wahrscheinlichkeit). <b>RANDOM</b> variiert die gewählte Spur passend zum Stil, ↶ bzw. SET macht es rückgängig. Eigene Grooves speicherst du in der Datenbank unter „Meine“.</p>
       <p><b>🥁 Drumpad üben:</b> iPhone quer drehen – links und rechts je ein großes Pad (Tastatur: F und J). ⚙ Sound auf dem Pad wählt Drums, Samples, ein eigenes Sample oder eine deiner Spuren. In der Mitte das Metronom: ▶ Start, −/+ oder übers Display wischen für das Tempo, TAP. Die Anzeige sagt dir, ob du zu früh oder zu spät warst. Unter ⚙: Taktart, 8tel/Triolen/16tel, Klick-Sound, „Stille Takte“ zum Tempo-Halten, Toleranz, Einzählen, Pattern mitlaufen lassen und Latenz-Kalibrierung.</p>
       <p><b>SOUND / SYNTH:</b> Die pinken Tasten am Gerät öffnen die Library (Sound für die gewählte Spur) und den Bass Synth. Auch ein Tipp aufs Display öffnet die Library.</p>
       <p><b>Bass Synth:</b> 2 Oszillatoren (Saw, Square, Pulse, Tri, Sine), Sub, Noise, Unison, Filter LP/HP/BP 12/24 dB mit Drive, Filter- und Amp-Hüllkurve (Punkte in der Grafik ziehen), LFO, Glide, Mono/Poly. Presets oben, 🎲 für Zufall, Keyboard unten zum Ausprobieren.</p>
@@ -378,6 +438,8 @@
 <script src="js/synth.js"></script>
 <script src="js/library.js"></script>
 <script src="js/practice.js"></script>
+<script src="js/grooves.js"></script>
+<script src="js/editor.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

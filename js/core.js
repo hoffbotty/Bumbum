@@ -138,7 +138,7 @@ window.BB = window.BB || {};
       const r = Object.assign(base, x || {});
       r.sample = Object.assign(BB.defaultSampleMeta(), r.sample || {});
       r.syn = BB.mergeSyn(x && x.syn);
-      r.notes = (r.notes || []).filter((n) => n && n.s >= 0).map((n) => N(n.s | 0, n.p | 0, n.v, Math.max(1, n.l | 0)));
+      r.notes = (r.notes || []).filter((n) => n && n.s >= 0).map((n) => { const o = N(n.s | 0, n.p | 0, n.v, Math.max(1, n.l | 0)); if (n.c != null && n.c < 1) o.c = n.c; return o; });
       return r;
     });
     return p;

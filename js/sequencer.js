@@ -40,7 +40,7 @@
     const anySolo = P.parts.some((p) => p.solo);
     P.parts.forEach((part, i) => {
       if (part.mute || (anySolo && !part.solo)) return;
-      for (const n of part.notes) if (n.s === s) BB.Audio.playNote(i, tt, n.p, n.v, n.l * sec16 * 0.96);
+      for (const n of part.notes) if (n.s === s && (n.c == null || n.c >= 1 || Math.random() < n.c)) BB.Audio.playNote(i, tt, n.p, n.v, n.l * sec16 * 0.96);
     });
     S.queue.push({ t: tt, s });
     S.recent.push({ t: tt, s });
