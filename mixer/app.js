@@ -256,7 +256,7 @@
       if (c.type) {
         ib.style.setProperty('--c', INSTR[c.type].col);
         ib.textContent = INSTR[c.type].name;
-        const sm = document.createElement('small'); const api = CH[i].api; sm.textContent = api && api.title ? String(api.title()).slice(0, 14) : 'lädt …'; ib.appendChild(sm);
+        const sm = document.createElement('small'); const api = CH[i] && CH[i].api; sm.textContent = api && api.title ? String(api.title()).slice(0, 14) : 'lädt …'; ib.appendChild(sm);
         ib.addEventListener('click', () => { S.active = i; renderTabs(); renderStrips(); $('.inst').scrollIntoView({ behavior: 'smooth' }); });
       } else { ib.textContent = '＋ INSTRUMENT'; ib.addEventListener('click', () => openPicker(i)); }
       head.append(num, ib);
@@ -335,7 +335,7 @@
   }
 
   /* ---------- Arrangement (Takt-Raster) ---------- */
-  function patInfo(i) { const api = CH[i].api; try { return api && api.patterns ? api.patterns() : null; } catch (e) { return null; } }
+  function patInfo(i) { const api = CH[i] && CH[i].api; try { return api && api.patterns ? api.patterns() : null; } catch (e) { return null; } }
   function renderArrHead() {
     const sl = $('#songLen'); if (!sl) return;
     sl.innerHTML = '';
