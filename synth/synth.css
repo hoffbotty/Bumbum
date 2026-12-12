@@ -165,3 +165,5 @@ body.embed .display { display: none; }
   #app { padding-bottom: 150px; }
   .toast { bottom: 160px; }
 }
+
+.start-hint { color: var(--mut); font-size: 13px; max-width: 300px; margin: 18px auto 0; line-height: 1.4; }

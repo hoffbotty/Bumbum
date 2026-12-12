@@ -586,6 +586,8 @@
     requestAnimationFrame(frame);
   }
 
+  function renderMuteFix() { const b = $('#muteFix'); b.textContent = E.mediaRoute ? '🔊' : '🔕'; b.classList.toggle('on', !!E.mediaRoute); }
+
   /* ---------- Start ---------- */
   function init() {
     load();
@@ -636,8 +638,20 @@
     window.addEventListener('resize', () => { buildKbd(); drawEnvs(); });
     $('#startBtn').addEventListener('click', () => {
       E.unlock(); E.init(); E.setBpm(ST.bpm); E.apply(ST.patch);
+      let mr = null; try { mr = localStorage.getItem('bb1-mediaroute'); } catch (e) { /* */ }
+      if (mr === '1') E.setMediaRoute(true);
+      renderMuteFix();
       $('#start').hidden = true;
       E.noteOn(ST.oct + 12, 0.8, E.now() + 0.03, 0.25);
+      setTimeout(() => { if (E.ctx.state !== 'running') toast('Ton blockiert – tippe einmal irgendwo hin', 4000); }, 700);
+    });
+    $('#muteFix').addEventListener('click', () => {
+      if (!E.ready) return;
+      E.setMediaRoute(!E.mediaRoute);
+      try { localStorage.setItem('bb1-mediaroute', E.mediaRoute ? '1' : '0'); } catch (e) { /* */ }
+      renderMuteFix();
+      toast(E.mediaRoute ? 'Stumm-Umgehung AN – Ton läuft trotz Stummschalter' : 'Normale Audio-Ausgabe', 3000);
+      E.noteOn(ST.oct + 12, 0.8, E.now() + 0.05, 0.3);
     });
     document.addEventListener('pointerdown', () => { if (E.ctx && E.ctx.state !== 'running') E.unlock(); }, true);
     requestAnimationFrame(frame);

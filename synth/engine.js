@@ -81,6 +81,14 @@
   }
   S.envShape = { curveA, curveD };
 
+  function silentWav() {
+    const sr = 8000, n = 2000, bytes = new Uint8Array(44 + n * 2), v = new DataView(bytes.buffer);
+    const ws = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+    ws(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); ws(8, 'WAVE'); ws(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); ws(36, 'data'); v.setUint32(40, n * 2, true);
+    let bin = ''; for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return 'data:audio/wav;base64,' + btoa(bin);
+  }
   function driveCurve(a) { const n = 2048, c = new Float32Array(n), k = 1 + a * 50, nm = Math.tanh(k); for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; c[i] = Math.tanh(x * k) / nm; } return c; }
   function makeIR(ctx, sec) {
     const len = Math.max(1, Math.floor(ctx.sampleRate * sec)), b = ctx.createBuffer(2, len, ctx.sampleRate);
@@ -97,7 +105,41 @@
       try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* */ }
       try { this.ctx.resume(); } catch (e) { /* */ }
       try { const b = this.ctx.createBuffer(1, 1, 22050), s = this.ctx.createBufferSource(); s.buffer = b; s.connect(this.ctx.destination); s.start(0); } catch (e) { /* */ }
+      // iOS: stilles <audio>-Element schaltet die Audio-Session auf Wiedergabe (Stummschalter)
+      try {
+        if (!this.silentEl) {
+          const el = this.silentEl = document.createElement('audio');
+          el.src = silentWav(); el.loop = true; el.setAttribute('playsinline', ''); el.volume = 0.01;
+          document.body.appendChild(el);
+        }
+        const pr = this.silentEl.play(); if (pr && pr.catch) pr.catch(() => {});
+      } catch (e) { /* */ }
+      if (this.mediaRoute && this.routeEl && this.routeEl.paused) { const pr = this.routeEl.play(); if (pr && pr.catch) pr.catch(() => {}); }
       return this.ctx;
+    }
+
+    /* Stumm-Umgehung: Ausgabe über ein <audio>-Element (läuft wie ein Video, ignoriert den Stummschalter) */
+    setMediaRoute(on) {
+      if (!this.ready) return;
+      if (!this.mediaDest) this.mediaDest = this.ctx.createMediaStreamDestination();
+      if (!this.routeEl) { const el = this.routeEl = document.createElement('audio'); el.setAttribute('playsinline', ''); el.autoplay = true; document.body.appendChild(el); }
+      try { this.analyser.disconnect(); } catch (e) { /* */ }
+      if (on) {
+        this.analyser.connect(this.mediaDest);
+        this.routeEl.srcObject = this.mediaDest.stream;
+        const pr = this.routeEl.play(); if (pr && pr.catch) pr.catch(() => {});
+      } else { this.analyser.connect(this.ctx.destination); this.routeEl.pause(); }
+      this.mediaRoute = on; this._drift = null;
+      if (on && !this._driftT) {
+        // Safari spielt Streams minimal zu langsam ab → bei Verzug neu synchronisieren
+        this._driftT = setInterval(() => {
+          if (!this.mediaRoute || this.routeEl.paused) { this._drift = null; return; }
+          const now = { c: this.ctx.currentTime, e: this.routeEl.currentTime };
+          if (!this._drift) { this._drift = now; return; }
+          if (now.e === this._drift.e) return;
+          if ((now.c - this._drift.c) - (now.e - this._drift.e) > 0.05) { this.routeEl.srcObject = null; this.routeEl.srcObject = this.mediaDest.stream; this.routeEl.play().catch(() => {}); this._drift = null; }
+        }, 2000);
+      }
     }
 
     init() {
