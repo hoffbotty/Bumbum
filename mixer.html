@@ -19,6 +19,7 @@
     <div class="kicker mono"><span>BB-M MISCHPULT</span><span class="mono" id="recTime"></span></div>
     <div class="preset-row"><h1 id="sessName">SESSION</h1></div>
     <div class="sub mono" id="sessInfo">0 INSTRUMENTE</div>
+    <div class="tc"><span class="tc-bar mono" id="tcBar">001.1.1</span><span class="tc-time mono" id="tcTime">00:00.0</span><span class="tc-info mono" id="songInfo"></span></div>
     <div class="hero-bar">
       <button class="hb tp" id="playBtn" aria-label="Start/Stop"><span class="ico play"></span></button>
       <button class="hb tp rec" id="recBtn" aria-label="Aufnahme">● REC</button>
@@ -30,6 +31,18 @@
 
   <section class="console">
     <div class="strips" id="strips"></div>
+  </section>
+
+  <section class="arr">
+    <div class="arr-head">
+      <b>ARRANGEMENT</b>
+      <div class="seg" id="songLen"></div>
+      <button class="tgl" id="loopBtn">LOOP</button>
+      <button class="tgl" id="metroBtn">METRONOM</button>
+      <button class="tgl" id="fillBtn">ALLE TAKTE FÜLLEN</button>
+    </div>
+    <div class="arr-scroll"><div class="arr-grid" id="arrGrid"></div></div>
+    <p class="hint">Jede Zeile ist ein Kanal, jede Spalte ein Takt. Feld antippen (oder darüber ziehen) = nächstes Pattern A–H bzw. Pause. „A 2/4“ heißt: Takt 2 eines 4-taktigen Patterns. Taktnummer antippen = Start ab diesem Takt. Die Länge eines Patterns stellst du im Instrument ein – das Pult hält alles im Takt.</p>
   </section>
 
   <section class="inst">

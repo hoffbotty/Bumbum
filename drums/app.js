@@ -266,6 +266,34 @@
     clearInterval(SQ.timer); SQ.timer = setInterval(tick, 20); tick();
     $('#playBtn').classList.add('on');
   }
+  /* Vom Mischpult: genau einen Takt eines Patterns ab Zeit t spielen (Takt-Raster des Pults) */
+  SQ.live = [];
+  function scheduleBar(t, barInPat, patIdx) {
+    if (!E.ready) return;
+    const P = ST.patterns[patIdx] || pat(), d = 240 / ST.bpm / 16;
+    const bars = Math.max(1, Math.ceil(P.len / 16)), b = barInPat % bars;
+    const anySolo = ST.kit.tracks.some((x) => x.solo);
+    for (let k = 0; k < 16; k++) {
+      const s = (b * 16 + k) % P.len, tt = t + k * d + (k % 2 === 1 ? P.swing * d * 0.5 : 0);
+      for (let i = 0; i < NT; i++) {
+        const T = ST.kit.tracks[i], c = P.steps[i][s];
+        if (!c || T.mute || (anySolo && !T.solo)) continue;
+        if (c.p < 1 && Math.random() > c.p) continue;
+        const n = c.r || 1;
+        for (let r = 0; r < n; r++) { const v = E.trigger(i, tt + (r * d) / n, c.v * (r ? 0.75 : 1)); if (v) SQ.live.push(v); }
+      }
+      if (patIdx === ST.pat) SQ.queue.push({ t: tt, s });
+      SQ.recent.push({ t: tt, s }); if (SQ.recent.length > 32) SQ.recent.shift();
+    }
+    const now = E.now(); SQ.live = SQ.live.filter((v) => v.end > now - 0.2);
+    if (!SQ.playing) { SQ.playing = true; $('#playBtn').classList.add('on'); }
+    SQ.hostPat = patIdx;
+  }
+  function hostStop() {
+    const now = E.now();
+    SQ.live.forEach((v) => { if (v.gate && v.end > now) { try { v.gate.gain.cancelScheduledValues(0); v.gate.gain.setValueAtTime(0, now); } catch (e) { /* */ } } });
+    SQ.live = []; seqStop();
+  }
   function seqStop() { SQ.playing = false; clearInterval(SQ.timer); SQ.queue = []; SQ.ph = -1; $('#playBtn').classList.remove('on'); playhead(); $('#posVal').textContent = '1.1'; }
   function tick() {
     const ahead = E.now() + 0.12, P = pat(), d = stepDur();
@@ -429,7 +457,9 @@
       start(); $('#muteFix').hidden = true;
       RACK.host.register(RACK.ch, {
         name: 'BB-D Drums', kind: 'drums', win: window, title: () => pat().name,
-        start: (t) => seqStart(t), stop: () => seqStop(), setBpm: (b) => setBpm(b), panic: () => {},
+        start: (t) => seqStart(t), stop: () => hostStop(), setBpm: (b) => setBpm(b), panic: () => hostStop(),
+        scheduleBar: (t, b, p) => scheduleBar(t, b, p),
+        patterns: () => ST.patterns.map((P, k) => ({ k, name: 'ABCDEFGH'[k], bars: Math.max(1, Math.ceil(P.len / 16)), used: P.steps.some((r) => r.slice(0, P.len).some(Boolean)), title: P.name })),
         setup: (o) => { const k = D.PATTERNS.findIndex((p) => p.name === o.rhythm); if (k >= 0) loadRhythm(k); },
       });
     }

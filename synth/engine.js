@@ -269,7 +269,11 @@
       return v;
     }
     noteOff(voice, time) { if (voice && !voice.dead) voice.release(Math.max(time || 0, this.ctx.currentTime)); }
-    allOff() { if (!this.ready) return; const t = this.ctx.currentTime; this.voices.forEach((v) => v.kill(t)); }
+    allOff() { // sofort stumm – auch Stimmen, deren Ende erst in der Zukunft geplant war
+      if (!this.ready) return; const t = this.ctx.currentTime;
+      this.voices.forEach((v) => { v.dead = false; v.kill(t); });
+      this.voices = [];
+    }
     now() { return this.ctx ? this.ctx.currentTime : 0; }
   }
 

@@ -381,6 +381,24 @@
       SQ.next = SQ.t0 + SQ.step * d;
     }
   }
+  /* Vom Mischpult: genau einen Takt eines Patterns ab Zeit t spielen */
+  const stepsPerBar = (rate) => ({ 8: 8, 16: 16, 24: 24, 32: 32 }[rate] || 16);
+  function scheduleBar(t, barInPat, patIdx) {
+    if (!E.ready) return;
+    const P = ST.patterns[patIdx] || pat(), spb = stepsPerBar(P.rate), d = 240 / ST.bpm / spb;
+    const bars = Math.max(1, Math.ceil(P.len / spb)), b = barInPat % bars;
+    for (let k = 0; k < spb; k++) {
+      const i = (b * spb + k) % P.len, st = P.steps[i], tt = t + k * d + (k % 2 === 1 ? P.swing * d * 0.5 : 0);
+      if (st.on) {
+        const nx = P.steps[(i + 1) % P.len], prev = P.steps[(i - 1 + P.len) % P.len];
+        const dur = st.slide && nx.on ? d * 1.05 : d * st.gate, vel = st.acc ? 1 : st.vel;
+        if (st.chord && st.chord.length > 1) st.chord.forEach((n) => E.noteOn(n + ST.transpose, vel, tt, dur));
+        else E.noteOn(st.note + ST.transpose, vel, tt, dur, { slide: prev.on && prev.slide });
+      }
+      if (patIdx === ST.pat) SQ.queue.push({ t: tt, i });
+    }
+    if (!SQ.playing) { SQ.playing = true; $('#playBtn').classList.add('on'); }
+  }
   const cellOf = (lane, i) => $(`#sgrid [data-lane=${lane}] .scell[data-i="${i}"]`);
   function renderSeq() {
     const P = pat();
@@ -732,6 +750,8 @@
         name: 'BB-1 Synth', kind: 'synth', win: window,
         title: () => ST.patch.name,
         start: (t) => { if (pat().steps.slice(0, pat().len).some((x) => x.on)) seqStart(t); },
+        scheduleBar: (t, b, p) => scheduleBar(t, b, p),
+        patterns: () => ST.patterns.map((P, k) => ({ k, name: 'ABCDEFGH'[k], bars: Math.max(1, Math.ceil(P.len / stepsPerBar(P.rate))), used: P.steps.slice(0, P.len).some((x) => x.on), title: ST.patch.name })),
         stop: () => seqStop(),
         setBpm: (b) => setBpm(b),
         panic: () => E.allOff(),
