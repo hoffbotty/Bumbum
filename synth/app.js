@@ -12,7 +12,9 @@
   const EMBED = params.has('embed');
 
   const E = new S.Engine();
-  const newSteps = () => Array.from({ length: 32 }, (_, i) => ({ on: i % 4 === 0, note: 48, vel: 0.85, gate: 0.5, slide: false, acc: false }));
+  const RACK = window.BBRack || { hosted: false };
+  const SKEY = RACK.hosted ? 'bb1-state-ch' + RACK.ch : 'bb1-state';
+  const newSteps = () => Array.from({ length: 128 }, (_, i) => ({ on: i % 4 === 0, note: 48, vel: 0.85, gate: 0.5, slide: false, acc: false }));
   const ST = {
     patch: S.mergePatch(S.PRESETS[0]), presetIdx: 0, bpm: 120, oct: 48, page: 'osc', hold: false,
     patterns: Array.from({ length: 8 }, () => ({ len: 16, rate: 16, swing: 0, steps: newSteps() })), pat: 0,
@@ -24,15 +26,15 @@
   function save() {
     clearTimeout(save.t);
     save.t = setTimeout(() => {
-      try { localStorage.setItem('bb1-state', JSON.stringify({ patch: ST.patch, presetIdx: ST.presetIdx, bpm: ST.bpm, patterns: ST.patterns, pat: ST.pat, arp: ST.arp, oct: ST.oct })); } catch (e) { /* */ }
+      try { localStorage.setItem(SKEY, JSON.stringify({ patch: ST.patch, presetIdx: ST.presetIdx, bpm: ST.bpm, patterns: ST.patterns, pat: ST.pat, arp: ST.arp, oct: ST.oct })); } catch (e) { /* */ }
     }, 300);
   }
   function load() {
     try {
-      const d = JSON.parse(localStorage.getItem('bb1-state') || 'null');
+      const d = JSON.parse(localStorage.getItem(SKEY) || 'null');
       if (!d) return;
       ST.patch = S.mergePatch(d.patch); ST.presetIdx = d.presetIdx || 0; ST.bpm = d.bpm || 120; ST.oct = d.oct || 48;
-      if (Array.isArray(d.patterns)) ST.patterns = d.patterns.map((p) => Object.assign({ len: 16, rate: 16, swing: 0 }, p, { steps: (p.steps || newSteps()).concat(newSteps()).slice(0, 32) }));
+      if (Array.isArray(d.patterns)) ST.patterns = d.patterns.map((p) => Object.assign({ len: 16, rate: 16, swing: 0 }, p, { steps: (p.steps || newSteps()).concat(newSteps()).slice(0, 128) }));
       ST.pat = d.pat || 0; Object.assign(ST.arp, d.arp || {});
     } catch (e) { /* */ }
   }
@@ -204,6 +206,42 @@
       fxCard('EQ', null, [{ label: 'LOW', min: -1, max: 1, def: 0, get: () => F.eq.low, set: (v) => { F.eq.low = v; }, fmt: db }, { label: 'MID', min: -1, max: 1, def: 0, get: () => F.eq.mid, set: (v) => { F.eq.mid = v; }, fmt: db }, { label: 'HIGH', min: -1, max: 1, def: 0, get: () => F.eq.high, set: (v) => { F.eq.high = v; }, fmt: db }]);
     },
     seq() { renderSeq(); },
+    phrase() {
+      const PH = S.Phrases;
+      const Y = ST.ph = Object.assign({ cat: 'bass', item: 0, prog: 0, key: 9, bars: 4, oct: 0, sound: true }, ST.ph || {});
+      const cat = PH.CATS.find((x) => x.id === Y.cat);
+      const c = card('MELODIEN & AKKORDE', 'seqc');
+      const t0 = row(c, 'top');
+      seg(t0, PH.CATS.map((x) => [x.id, x.label.toUpperCase()]), () => Y.cat, (v) => { Y.cat = v; Y.item = 0; renderPage(); });
+      const h1 = document.createElement('div'); h1.className = 'lbl mono'; h1.textContent = 'MUSTER'; c.appendChild(h1);
+      const list = document.createElement('div'); list.className = 'chipsw';
+      cat.items.forEach((it, k) => { const b = document.createElement('button'); b.className = 'chip2' + (k === Y.item ? ' on' : ''); b.innerHTML = '<b></b><span class="mono"></span>'; b.firstChild.textContent = it.name; b.lastChild.textContent = it.tag; b.addEventListener('click', () => { Y.item = k; $$('.chip2', list).forEach((x) => x.classList.toggle('on', x === b)); }); list.appendChild(b); });
+      c.appendChild(list);
+      const h2 = document.createElement('div'); h2.className = 'lbl mono'; h2.textContent = 'AKKORDFOLGE'; c.appendChild(h2);
+      const pl = document.createElement('div'); pl.className = 'chipsw';
+      PH.PROGS.forEach((p, k) => { const b = document.createElement('button'); b.className = 'chip2' + (k === Y.prog ? ' on' : ''); b.innerHTML = '<b></b><span class="mono"></span>'; b.firstChild.textContent = p.name; b.lastChild.textContent = p.tag + ' · ' + (p.mode === 'minor' ? 'Moll' : 'Dur'); b.addEventListener('click', () => { Y.prog = k; $$('.chip2', pl).forEach((x) => x.classList.toggle('on', x === b)); }); pl.appendChild(b); });
+      c.appendChild(pl);
+      const t1 = row(c, 'top'); const l1 = document.createElement('span'); l1.className = 'lbl mono'; l1.textContent = 'TONART'; t1.appendChild(l1);
+      seg(t1, PH.KEYS.map((n, k) => [k, n]), () => Y.key, (v) => { Y.key = v; });
+      const t2 = row(c, 'top'); const l2 = document.createElement('span'); l2.className = 'lbl mono'; l2.textContent = 'LÄNGE'; t2.appendChild(l2);
+      seg(t2, [[1, '1 TAKT'], [2, '2 TAKTE'], [4, '4 TAKTE'], [8, '8 TAKTE']], () => Y.bars, (v) => { Y.bars = v; });
+      const t3 = row(c, 'top'); const l3 = document.createElement('span'); l3.className = 'lbl mono'; l3.textContent = 'OKTAVE'; t3.appendChild(l3);
+      seg(t3, [[-1, '−1'], [0, '0'], [1, '+1']], () => Y.oct, (v) => { Y.oct = v; });
+      toggle(t3, 'PASSENDEN SOUND LADEN', () => Y.sound, (v) => { Y.sound = v; });
+      const t4 = row(c, 'top');
+      const go = (play) => {
+        const res = PH.generate(Y.cat, Y.item, Y.prog, Y.key, Y.bars, Y.oct);
+        if (Y.sound) { const i = S.PRESETS.findIndex((p) => p.name === cat.sound); if (i >= 0) { ST.patch = S.mergePatch(JSON.parse(JSON.stringify(S.PRESETS[i]))); ST.presetIdx = i; E.allOff(); E.apply(ST.patch); } }
+        const P = pat(); P.len = res.len; P.rate = 16; P.steps = PH.applyTies(res.steps); SQ.page = 0;
+        renderHead(); save();
+        if (play) { if (SQ.playing) seqStop(); if (RACK.hosted) RACK.host.play(); else seqStart(); }
+        toast(`${cat.items[Y.item].name} · ${PH.PROGS[Y.prog].name} · ${PH.KEYS[Y.key]} · ${Y.bars} Takt${Y.bars > 1 ? 'e' : ''} → Pattern ${'ABCDEFGH'[ST.pat]}`, 3000);
+      };
+      const bp = document.createElement('button'); bp.className = 'tgl on'; bp.textContent = '▶ ERZEUGEN & HÖREN'; bp.addEventListener('click', () => go(true)); t4.appendChild(bp);
+      const bl = document.createElement('button'); bl.className = 'tgl'; bl.textContent = 'IN SEQUENCER ÖFFNEN'; bl.addEventListener('click', () => { go(false); ST.page = 'seq'; renderPage(); }); t4.appendChild(bl);
+      const n = document.createElement('p'); n.className = 'hint'; n.textContent = 'Erzeugt das Muster in der gewählten Tonart, Akkordfolge und Länge direkt ins aktuelle Sequencer-Pattern. Danach im SEQ-Tab jeden Step bearbeiten.';
+      c.appendChild(n);
+    },
     arp() {
       const A = ST.arp;
       const c = card('ARPEGGIATOR');
@@ -301,10 +339,16 @@
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
   }
 
-  /* ---------- Sequencer ---------- */
-  const SQ = { playing: false, step: 0, next: 0, t0: 0, timer: null, queue: [], ph: -1 };
+  /* ---------- Sequencer (bis 8 Takte, Akkord-Steps) ---------- */
+  const SQ = { playing: false, step: 0, next: 0, t0: 0, timer: null, queue: [], ph: -1, page: 0 };
   const pat = () => ST.patterns[ST.pat];
   const stepDur = () => 60 / ST.bpm / (pat().rate / 4);
+  const chordName = (notes) => {
+    const ns = notes.slice().sort((a, b) => a - b), r = ns[0];
+    const pcs = ns.map((n) => ((n - r) % 12 + 12) % 12);
+    return NN[((r % 12) + 12) % 12] + (pcs.includes(3) ? 'm' : '') + (pcs.includes(10) ? '7' : pcs.includes(11) ? 'maj7' : '');
+  };
+  const stepLabel = (s) => (!s.on ? '·' : s.chord && s.chord.length > 1 ? (s.label || chordName(s.chord)) : nName(s.note));
   function seqStart(at) {
     if (!E.ready) return;
     arpStop();
@@ -316,6 +360,7 @@
   function seqStop() {
     SQ.playing = false; clearInterval(SQ.timer); SQ.queue = []; SQ.ph = -1;
     $('#playBtn').classList.remove('on'); renderPlayhead();
+    E.allOff();
   }
   function seqTick() {
     const ahead = E.now() + 0.12, P = pat();
@@ -327,20 +372,25 @@
         const slide = st.slide && nx.on;
         const dur = slide ? d * 1.05 : d * st.gate;
         const prev = P.steps[(i - 1 + P.len) % P.len];
-        E.noteOn(st.note + ST.transpose, st.acc ? 1 : st.vel, t, dur, { slide: prev.on && prev.slide });
+        const vel = st.acc ? 1 : st.vel;
+        if (st.chord && st.chord.length > 1) st.chord.forEach((n) => E.noteOn(n + ST.transpose, vel, t, dur));
+        else E.noteOn(st.note + ST.transpose, vel, t, dur, { slide: prev.on && prev.slide });
       }
       SQ.queue.push({ t, i });
       SQ.step++;
       SQ.next = SQ.t0 + SQ.step * d;
     }
   }
+  const cellOf = (lane, i) => $(`#sgrid [data-lane=${lane}] .scell[data-i="${i}"]`);
   function renderSeq() {
     const P = pat();
+    const pages = Math.ceil(P.len / 16);
+    SQ.page = Math.min(SQ.page, pages - 1);
     const c = card('STEP-SEQUENCER', 'seqc');
     const top = row(c, 'top');
-    seg(top, [0, 1, 2, 3, 4, 5, 6, 7].map((k) => [k, 'ABCDEFGH'[k]]), () => ST.pat, (v) => { ST.pat = v; save(); renderPage(); }, 'pats');
+    seg(top, [0, 1, 2, 3, 4, 5, 6, 7].map((k) => [k, 'ABCDEFGH'[k]]), () => ST.pat, (v) => { ST.pat = v; SQ.page = 0; save(); renderPage(); }, 'pats');
     const t2 = row(c, 'top');
-    seg(t2, [[8, '8'], [16, '16'], [32, '32']], () => P.len, (v) => { P.len = v; save(); renderPage(); });
+    seg(t2, [[8, '½ T'], [16, '1 T'], [32, '2 T'], [64, '4 T'], [128, '8 T']], () => P.len, (v) => { P.len = v; save(); renderPage(); });
     seg(t2, [[8, '1/8'], [16, '1/16'], [24, '1/16T'], [32, '1/32']], () => P.rate, (v) => { P.rate = v; });
     const t3 = row(c, 'top');
     toggle(t3, 'STEP-REC', () => ST.stepRec, (v) => { ST.stepRec = v; });
@@ -348,32 +398,40 @@
     const mk = (label, fn) => { const b = document.createElement('button'); b.className = 'tgl'; b.textContent = label; b.addEventListener('click', () => { fn(); save(); renderPage(); }); t3.appendChild(b); };
     mk('🎲 RANDOM', () => {
       const scale = [0, 3, 5, 7, 10, 12, 15];
-      for (let i = 0; i < P.len; i++) { const s = P.steps[i]; s.on = Math.random() < 0.65; s.note = 36 + scale[Math.floor(Math.random() * scale.length)] + (Math.random() < 0.2 ? 12 : 0); s.vel = 0.6 + Math.random() * 0.4; s.gate = [0.25, 0.5, 0.5, 0.8][Math.floor(Math.random() * 4)]; s.slide = Math.random() < 0.15; s.acc = Math.random() < 0.2; }
+      for (let i = 0; i < P.len; i++) { const s = P.steps[i]; delete s.chord; delete s.label; s.on = Math.random() < 0.65; s.note = 36 + scale[Math.floor(Math.random() * scale.length)] + (Math.random() < 0.2 ? 12 : 0); s.vel = 0.6 + Math.random() * 0.4; s.gate = [0.25, 0.5, 0.5, 0.8][Math.floor(Math.random() * 4)]; s.slide = Math.random() < 0.15; s.acc = Math.random() < 0.2; }
     });
-    mk('LEEREN', () => { P.steps.forEach((s) => { s.on = false; s.slide = false; s.acc = false; }); });
+    mk('LEEREN', () => { P.steps.forEach((s) => { s.on = false; s.slide = false; s.acc = false; delete s.chord; delete s.label; }); });
     mk('◀', () => { const a = P.steps.slice(0, P.len); a.push(a.shift()); P.steps.splice(0, P.len, ...a); });
     mk('▶', () => { const a = P.steps.slice(0, P.len); a.unshift(a.pop()); P.steps.splice(0, P.len, ...a); });
+    mk('🎼 MELODIEN', () => { ST.page = 'phrase'; });
     const r = row(c);
     knob(r, { label: 'SWING', max: 0.75, def: 0, get: () => P.swing, set: (v) => { P.swing = v; }, fmt: (v) => pct(v) + '%' });
     knob(r, { label: 'TRANSPOSE', min: -24, max: 24, step: 1, def: 0, get: () => ST.transpose, set: (v) => { ST.transpose = v; }, fmt: (v) => (v > 0 ? '+' : '') + v });
+    if (pages > 1) {
+      const pr = row(c, 'top');
+      const lb = document.createElement('span'); lb.className = 'lbl mono'; lb.textContent = 'TAKT'; pr.appendChild(lb);
+      seg(pr, Array.from({ length: pages }, (_, k) => [k, String(k + 1)]), () => SQ.page, (v) => { SQ.page = v; SQ.follow = false; renderPage(); });
+      toggle(pr, 'FOLGEN', () => SQ.follow !== false, (v) => { SQ.follow = v; });
+    }
 
     const grid = document.createElement('div'); grid.className = 'sgrid'; grid.id = 'sgrid';
-    grid.style.setProperty('--n', Math.min(P.len, 16));
+    const from = SQ.page * 16, to = Math.min(P.len, from + 16);
+    grid.style.setProperty('--n', to - from);
     const lane = (name, cls, build) => {
       const l = document.createElement('div'); l.className = 'slane ' + cls; l.dataset.lane = name;
-      for (let i = 0; i < P.len; i++) { const cell = document.createElement('div'); cell.className = 'scell'; cell.dataset.i = i; build(cell, P.steps[i], i); l.appendChild(cell); }
+      for (let i = from; i < to; i++) { const cell = document.createElement('div'); cell.className = 'scell'; cell.dataset.i = i; build(cell, P.steps[i], i); l.appendChild(cell); }
       grid.appendChild(l);
     };
     lane('on', 'on', (cell, s, i) => { cell.classList.toggle('act', s.on); cell.classList.toggle('beat', i % 4 === 0); cell.textContent = String(i + 1).padStart(2, '0'); });
-    lane('note', 'note', (cell, s, i) => { cell.textContent = s.on ? nName(s.note) : '·'; cell.classList.toggle('sel', i === ST.sel); });
+    lane('note', 'note', (cell, s, i) => { cell.textContent = stepLabel(s); cell.classList.toggle('sel', i === ST.sel); cell.classList.toggle('chord', !!(s.chord && s.chord.length > 1)); });
     lane('vel', 'bar', (cell, s) => { const b = document.createElement('i'); b.style.height = (s.on ? s.vel * 100 : 0) + '%'; cell.appendChild(b); });
-    lane('gate', 'bar gate', (cell, s) => { const b = document.createElement('i'); b.style.height = (s.on ? s.gate * 100 : 0) + '%'; cell.appendChild(b); });
+    lane('gate', 'bar gate', (cell, s) => { const b = document.createElement('i'); b.style.height = (s.on ? Math.min(1, s.gate) * 100 : 0) + '%'; cell.appendChild(b); });
     lane('acc', 'flag', (cell, s) => { cell.classList.toggle('act', s.acc); cell.textContent = 'ACC'; });
     lane('slide', 'flag', (cell, s) => { cell.classList.toggle('act', s.slide); cell.textContent = 'SLD'; });
     const labels = document.createElement('div'); labels.className = 'slabels mono'; labels.innerHTML = '<span>STEP</span><span>NOTE</span><span>VEL</span><span>GATE</span><span>ACCENT</span><span>SLIDE</span>';
     const wrap = document.createElement('div'); wrap.className = 'swrap'; wrap.append(labels, grid); c.appendChild(wrap);
     const hint = document.createElement('p'); hint.className = 'hint';
-    hint.textContent = 'STEP an/aus tippen · NOTE antippen und Taste spielen (mit STEP-REC springt es weiter) · VEL/GATE ziehen · bei laufendem Sequencer transponiert das Keyboard (KEY-TRANSPOSE).';
+    hint.textContent = 'STEP an/aus tippen · NOTE antippen und Taste spielen (mit STEP-REC springt es weiter) · VEL/GATE ziehen · bei laufendem Sequencer transponiert das Keyboard (KEY-TRANSPOSE). Fertige Melodien & Akkorde: 🎼 MELODIEN.';
     c.appendChild(hint);
     bindSeqGrid(grid);
     renderPlayhead();
@@ -391,8 +449,8 @@
       const cell = e.target.closest('.scell'); if (!cell) return;
       e.preventDefault(); grid.setPointerCapture(e.pointerId);
       const laneName = cell.parentElement.dataset.lane, i = +cell.dataset.i, s = pat().steps[i];
-      if (laneName === 'on') { s.on = !s.on; drag = { lane: 'on', val: s.on }; cell.classList.toggle('act', s.on); refreshNoteCell(i); if (s.on && !SQ.playing) E.noteOn(s.note, s.vel, E.now(), 0.15); }
-      else if (laneName === 'note') { ST.sel = i; $$('[data-lane=note] .scell', grid).forEach((x, k) => x.classList.toggle('sel', k === i)); if (s.on && !SQ.playing) E.noteOn(s.note, s.vel, E.now(), 0.2); }
+      if (laneName === 'on') { s.on = !s.on; drag = { lane: 'on', val: s.on }; cell.classList.toggle('act', s.on); refreshNoteCell(i); if (s.on && !SQ.playing) auditionStep(s); }
+      else if (laneName === 'note') { ST.sel = i; $$('[data-lane=note] .scell', grid).forEach((x) => x.classList.toggle('sel', +x.dataset.i === i)); if (s.on && !SQ.playing) auditionStep(s); }
       else if (laneName === 'vel' || laneName === 'gate') { drag = { lane: laneName }; barSet(cell, laneName, e); }
       else if (laneName === 'acc') { s.acc = !s.acc; cell.classList.toggle('act', s.acc); }
       else if (laneName === 'slide') { s.slide = !s.slide; cell.classList.toggle('act', s.slide); }
@@ -407,11 +465,18 @@
     const up = () => { if (drag) { drag = null; save(); renderBars(); } };
     grid.addEventListener('pointerup', up); grid.addEventListener('pointercancel', up);
   }
-  function refreshNoteCell(i) { const c = $$('#sgrid [data-lane=note] .scell')[i]; const s = pat().steps[i]; if (c) c.textContent = s.on ? nName(s.note) : '·'; renderBars(); }
+  function auditionStep(s) { if (s.chord && s.chord.length > 1) s.chord.forEach((n) => E.noteOn(n, s.vel, E.now(), 0.3)); else E.noteOn(s.note, s.vel, E.now(), 0.18); }
+  function refreshNoteCell(i) { const c = cellOf('note', i); const s = pat().steps[i]; if (c) c.textContent = stepLabel(s); renderBars(); }
   function renderBars() {
-    ['vel', 'gate'].forEach((ln) => $$(`#sgrid [data-lane=${ln}] .scell`).forEach((c, i) => { const s = pat().steps[i]; if (c.firstChild) c.firstChild.style.height = (s.on ? (ln === 'vel' ? s.vel : s.gate) * 100 : 0) + '%'; }));
+    ['vel', 'gate'].forEach((ln) => $$(`#sgrid [data-lane=${ln}] .scell`).forEach((c) => { const s = pat().steps[+c.dataset.i]; if (c.firstChild) c.firstChild.style.height = (s.on ? Math.min(1, ln === 'vel' ? s.vel : s.gate) * 100 : 0) + '%'; }));
   }
-  function renderPlayhead() { $$('#sgrid [data-lane=on] .scell').forEach((c, i) => c.classList.toggle('ph', SQ.playing && i === SQ.ph)); }
+  function renderPlayhead() {
+    if (SQ.playing && ST.page === 'seq' && SQ.follow !== false && SQ.ph >= 0) {
+      const pg = Math.floor(SQ.ph / 16);
+      if (pg !== SQ.page && pg < Math.ceil(pat().len / 16)) { SQ.page = pg; renderPage(); return; }
+    }
+    $$('#sgrid [data-lane=on] .scell').forEach((c) => c.classList.toggle('ph', SQ.playing && +c.dataset.i === SQ.ph));
+  }
 
   /* ---------- Arpeggiator ---------- */
   const AR = { held: [], order: [], timer: null, next: 0, idx: 0, dir: 1 };
@@ -442,9 +507,13 @@
     if (!E.ready) return;
     if (SQ.playing && ST.keyTrans && ST.page !== 'seq') { ST.transpose = note - 48; toast('Transpose ' + (ST.transpose > 0 ? '+' : '') + ST.transpose); return; }
     if (ST.page === 'seq') {
-      const s = pat().steps[ST.sel]; s.note = note; s.on = true;
-      refreshNoteCell(ST.sel); $$('#sgrid [data-lane=on] .scell')[ST.sel]?.classList.add('act');
-      if (ST.stepRec) { ST.sel = (ST.sel + 1) % pat().len; $$('#sgrid [data-lane=note] .scell').forEach((x, k) => x.classList.toggle('sel', k === ST.sel)); }
+      const s = pat().steps[ST.sel]; s.note = note; s.on = true; delete s.chord; delete s.label;
+      refreshNoteCell(ST.sel); const oc = cellOf('on', ST.sel); if (oc) oc.classList.add('act');
+      if (ST.stepRec) {
+        ST.sel = (ST.sel + 1) % pat().len;
+        if (Math.floor(ST.sel / 16) !== SQ.page) { SQ.page = Math.floor(ST.sel / 16); renderPage(); }
+        else $$('#sgrid [data-lane=note] .scell').forEach((x) => x.classList.toggle('sel', +x.dataset.i === ST.sel));
+      }
       save();
     }
     if (ST.arp.on) {
@@ -626,9 +695,9 @@
       try { const d = JSON.parse(await f.text()); loadPreset(null, Object.assign(d.patch || d, d.pattern ? { seq: d.pattern } : {})); toast('Importiert'); } catch (er) { toast('Datei ungültig'); }
       e.target.value = '';
     });
-    $('#playBtn').addEventListener('click', () => (SQ.playing ? seqStop() : seqStart()));
-    $('#bpmDown').addEventListener('click', () => setBpm(ST.bpm - 1));
-    $('#bpmUp').addEventListener('click', () => setBpm(ST.bpm + 1));
+    $('#playBtn').addEventListener('click', () => { if (RACK.hosted) RACK.host.toggle(); else (SQ.playing ? seqStop() : seqStart()); });
+    $('#bpmDown').addEventListener('click', () => (RACK.hosted ? RACK.host.setBpm(ST.bpm - 1) : setBpm(ST.bpm - 1)));
+    $('#bpmUp').addEventListener('click', () => (RACK.hosted ? RACK.host.setBpm(ST.bpm + 1) : setBpm(ST.bpm + 1)));
     $('#octDown').addEventListener('click', () => setOct(-12));
     $('#octUp').addEventListener('click', () => setOct(12));
     $('#holdBtn').addEventListener('click', () => {
@@ -654,8 +723,35 @@
       E.noteOn(ST.oct + 12, 0.8, E.now() + 0.05, 0.3);
     });
     document.addEventListener('pointerdown', () => { if (E.ctx && E.ctx.state !== 'running') E.unlock(); }, true);
+    if (RACK.hosted) {
+      // Im Mischpult: Audio vom Pult, Start/Stop/Tempo vom Pult
+      document.body.classList.add('hosted');
+      E.unlock(); E.init(); E.setBpm(RACK.host.bpm || ST.bpm); ST.bpm = RACK.host.bpm || ST.bpm; E.apply(ST.patch);
+      $('#start').hidden = true; $('#muteFix').hidden = true;
+      RACK.host.register(RACK.ch, {
+        name: 'BB-1 Synth', kind: 'synth', win: window,
+        title: () => ST.patch.name,
+        start: (t) => { if (pat().steps.slice(0, pat().len).some((x) => x.on)) seqStart(t); },
+        stop: () => seqStop(),
+        setBpm: (b) => setBpm(b),
+        panic: () => E.allOff(),
+        // vom Mischpult: Sound + Phrase einrichten
+        setup: (o) => {
+          const i = S.PRESETS.findIndex((p) => p.name === o.preset); if (i >= 0) loadPreset(i);
+          if (o.phrase) {
+            const PH = S.Phrases, c = PH.CATS.find((x) => x.id === o.phrase.cat);
+            const item = Math.max(0, c.items.findIndex((x) => x.name === o.phrase.item));
+            const prog = Math.max(0, PH.PROGS.findIndex((x) => x.name === o.phrase.prog));
+            const res = PH.generate(o.phrase.cat, item, prog, o.phrase.key || 9, o.phrase.bars || 4, o.phrase.oct || 0);
+            const P = pat(); P.len = res.len; P.rate = 16; P.steps = PH.applyTies(res.steps);
+          }
+          renderHead(); renderPage(); save();
+        },
+      });
+      renderHead();
+    }
     requestAnimationFrame(frame);
   }
-  window.BB1 = { E, ST, loadPreset, seqStart, seqStop, press, releaseKey };
+  window.BB1 = { E, ST, loadPreset, seqStart, seqStop, press, releaseKey, SQ };
   document.addEventListener('DOMContentLoaded', init);
 })();

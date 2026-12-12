@@ -167,3 +167,11 @@ body.embed .display { display: none; }
 }
 
 .start-hint { color: var(--mut); font-size: 13px; max-width: 300px; margin: 18px auto 0; line-height: 1.4; }
+
+.chipsw { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip2 { text-align: left; background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; color: var(--txt); display: flex; flex-direction: column; gap: 2px; }
+.chip2 b { font-size: 13px; } .chip2 span { font-size: 9px; color: var(--mut); }
+.chip2.on { border-color: var(--acc); background: var(--acc-bg); }
+.slane.note .scell.chord { color: #c9b6f0; font-size: 9px; }
+body.hosted #app { padding-top: 8px; }
+body.hosted .preset-row h1 { font-size: 30px; }

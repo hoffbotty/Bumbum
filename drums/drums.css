@@ -1,0 +1,46 @@
+/* BB-D Drums – Ergänzungen zum gemeinsamen Synth-Stil */
+.dseq { padding: 10px; margin: 10px 0; display: flex; flex-direction: column; gap: 8px; }
+.dseq-top { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.dseq-top .kw { min-width: 46px; }
+.dseq-top .k { width: 34px; height: 34px; }
+.dgrid { display: flex; flex-direction: column; gap: 3px; touch-action: none; user-select: none; }
+.drow { display: grid; grid-template-columns: 74px 24px 24px 1fr; gap: 4px; align-items: center; }
+.drow.sel .dlab { color: var(--txt); background: color-mix(in srgb, var(--c) 16%, transparent); }
+.drow.muted { opacity: .4; }
+.dlab { background: none; border: 0; border-left: 3px solid var(--c); color: var(--mut); text-align: left; font-size: 10px; font-weight: 800; padding: 6px 5px; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dms { height: 24px; border: 1px solid var(--line); background: transparent; color: var(--mut); border-radius: 4px; font-family: var(--mono); font-size: 9px; padding: 0; }
+.dms.on.m { background: #b3343f; border-color: #b3343f; color: #fff; }
+.dms.on.s { background: #d6a85a; border-color: #d6a85a; color: #151514; }
+.dcells { display: grid; grid-template-columns: repeat(16, 1fr); gap: 3px; }
+.dcell { height: 26px; border-radius: 3px; background: var(--cell); position: relative; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; font-family: var(--mono); font-size: 9px; color: var(--mut); }
+.dcell.beat { background: #2a2a27; }
+.dcell.on { background: color-mix(in srgb, var(--c) calc(30% + var(--a, 1) * 60%), #1b1b1a); color: #151514; }
+.dcell.ph { box-shadow: 0 0 0 1.5px var(--txt) inset; }
+.dcell .bar { position: absolute; left: 15%; right: 15%; bottom: 0; background: var(--c); opacity: .85; }
+.dcell .lab { position: relative; z-index: 1; padding-bottom: 2px; color: var(--txt); text-shadow: 0 1px 1px rgba(0,0,0,.6); }
+.dcell.prob::after { content: ''; position: absolute; top: 3px; right: 3px; width: 5px; height: 5px; border-radius: 50%; background: #fff; opacity: .8; }
+
+.engs { display: flex; flex-wrap: wrap; gap: 4px; }
+.engs button { background: transparent; border: 1px solid var(--line); color: var(--mut); border-radius: 5px; padding: 6px 8px; font-family: var(--mono); font-size: 10px; font-weight: 600; }
+.engs button.on { border-color: var(--acc); color: var(--acc); background: var(--acc-bg); }
+.wave { width: 100%; height: 110px; background: #0e0e0d; border-radius: 8px; display: block; touch-action: none; box-shadow: inset 0 0 0 1px var(--line); }
+.file { cursor: pointer; }
+
+.pos { font-size: 12px; color: var(--acc); min-width: 40px; }
+#recBtn.on { border-color: #e0505a; color: #ff8a92; }
+.dpads { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; max-width: 1100px; margin: 0 auto; }
+.dpad { height: 46px; border-radius: 6px; border: 1px solid var(--line); background: #20201e; color: var(--mut); font-family: var(--mono); font-size: 9px; font-weight: 600; display: flex; align-items: flex-end; padding: 4px 5px; touch-action: none; border-bottom: 3px solid var(--c); }
+.dpad.hit { background: color-mix(in srgb, var(--c) 55%, #20201e); color: #151514; }
+.dpad.sel { color: var(--txt); }
+@media (min-width: 760px) { .dpads { grid-template-columns: repeat(12, 1fr); } }
+@media (max-width: 700px) {
+  .drow { grid-template-columns: 54px 20px 20px 1fr; gap: 3px; }
+  .dms { height: 22px; }
+  .dcells { gap: 2px; }
+  .dcell { height: 22px; }
+  .dpad { height: 38px; }
+  #app { padding-bottom: 170px; }
+}
+
+.hero-bar .hb.acc { white-space: nowrap; font-size: 12px; padding: 0 10px; min-width: 0; }
+@media (max-width: 420px) { .hero-bar .hb.acc { font-size: 11px; padding: 0 6px; letter-spacing: .03em; } .hero-bar #saveBtn { font-size: 11px; padding: 0 8px; } }

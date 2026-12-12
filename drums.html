@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#151514">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>BB-D Drums</title>
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="synth/synth.css">
+<link rel="stylesheet" href="drums/drums.css">
+</head>
+<body>
+<div id="app">
+  <header class="hero">
+    <div class="kicker mono"><span>BB-D DRUMS</span><span class="mono" id="kitName">KIT</span></div>
+    <div class="preset-row">
+      <button class="nav" id="pPrev" aria-label="Vorheriger Rhythmus">‹</button>
+      <h1 id="pName">PEAK TIME</h1>
+      <button class="nav" id="pNext" aria-label="Nächster Rhythmus">›</button>
+    </div>
+    <div class="sub mono" id="pCat">TECHNO</div>
+    <div class="hero-bar">
+      <button class="hb acc" id="rhythmBtn">RHYTHMEN ▾</button>
+      <button class="hb acc" id="kitBtn">KITS ▾</button>
+      <button class="hb" id="saveBtn">SPEICHERN</button>
+      <button class="hb" id="muteFix" title="Ton trotz Stummschalter (iPhone)" hidden>🔕</button>
+      <div class="hb-knob" id="masterKnob"></div>
+    </div>
+  </header>
+
+  <section class="panel dseq">
+    <div class="dseq-top">
+      <div class="seg" id="modeTabs"></div>
+      <div class="seg pats" id="patSlots"></div>
+    </div>
+    <div class="dseq-top">
+      <div class="seg" id="lenSeg"></div>
+      <div class="seg" id="pageSeg"></div>
+      <button class="tgl" id="randBtn">🎲 VARIATION</button>
+      <button class="tgl" id="clearBtn">LEEREN</button>
+      <div id="swingKnob"></div>
+    </div>
+    <div class="dgrid" id="dgrid"></div>
+  </section>
+
+  <section class="page" id="trackPage"></section>
+
+  <div class="dock">
+    <div class="dock-bar">
+      <button class="hb" id="playBtn" aria-label="Start/Stop"><span class="ico play"></span></button>
+      <div class="bpm"><button class="hb sm" id="bpmDown">−</button><span><b id="bpmVal">128</b><i class="mono">BPM</i></span><button class="hb sm" id="bpmUp">+</button></div>
+      <button class="hb sm2" id="recBtn">● REC</button>
+      <span class="mono pos" id="posVal">1.1</span>
+    </div>
+    <div class="dpads" id="dpads"></div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-in">
+    <div class="sheet-head"><b id="sheetTitle">RHYTHMEN</b><button class="x" data-close>✕</button></div>
+    <div class="cats" id="sheetCats"></div>
+    <div class="plist" id="sheetList"></div>
+    <div class="sheet-foot" id="sheetFoot"></div>
+  </div>
+</div>
+
+<div class="start" id="start">
+  <div class="start-in">
+    <div class="mono kicker2">DRUM-SYNTHESIZER</div>
+    <div class="start-title">BB-D<br>DRUMS</div>
+    <button id="startBtn">Tippen zum Starten</button>
+    <p class="start-hint">Kein Ton auf dem iPhone? Stummschalter aus (keine durchgestrichene Glocke oben) und Lautstärke hoch.</p>
+  </div>
+</div>
+
+<script src="rack/client.js"></script>
+<script src="drums/engine.js"></script>
+<script src="drums/library.js"></script>
+<script src="drums/app.js"></script>
+</body>
+</html>

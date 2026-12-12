@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#151514">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>BB-M Mischpult</title>
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="synth/synth.css">
+<link rel="stylesheet" href="mixer/mixer.css">
+</head>
+<body>
+<div id="app" class="mx">
+  <header class="hero">
+    <div class="kicker mono"><span>BB-M MISCHPULT</span><span class="mono" id="recTime"></span></div>
+    <div class="preset-row"><h1 id="sessName">SESSION</h1></div>
+    <div class="sub mono" id="sessInfo">0 INSTRUMENTE</div>
+    <div class="hero-bar">
+      <button class="hb tp" id="playBtn" aria-label="Start/Stop"><span class="ico play"></span></button>
+      <button class="hb tp rec" id="recBtn" aria-label="Aufnahme">● REC</button>
+      <div class="bpm"><button class="hb sm" id="bpmDown">−</button><span><b id="bpmVal">126</b><i class="mono">BPM</i></span><button class="hb sm" id="bpmUp">+</button></div>
+      <button class="hb" id="takesBtn">TAKES <span id="takeCount">0</span></button>
+      <button class="hb" id="menuBtn" title="Session">⋯</button>
+    </div>
+  </header>
+
+  <section class="console">
+    <div class="strips" id="strips"></div>
+  </section>
+
+  <section class="inst">
+    <div class="inst-tabs" id="instTabs"></div>
+    <div class="inst-frames" id="instFrames"><div class="inst-empty" id="instEmpty">Tippe in einem Kanal auf „＋ INSTRUMENT“, um einen BB-D Drum-Synth oder BB-1 Synthesizer einzustecken. Du kannst mehrere Instrumente gleichzeitig verwenden – jedes in seinem eigenen Kanal.</div></div>
+  </section>
+</div>
+
+<div class="sheet" id="pickSheet" hidden>
+  <div class="sheet-in">
+    <div class="sheet-head"><b id="pickTitle">INSTRUMENT EINSTECKEN</b><button class="x" data-close>✕</button></div>
+    <div class="plist" id="pickList"></div>
+  </div>
+</div>
+<div class="sheet" id="takesSheet" hidden>
+  <div class="sheet-in">
+    <div class="sheet-head"><b>AUFNAHMEN (TAKES)</b><button class="x" data-close>✕</button></div>
+    <div class="takes" id="takeList"></div>
+    <p class="hint">Aufnahmen bleiben bis zum Neuladen der Seite hier. Lade sie als WAV herunter, um sie zu behalten. Mit ● an einem Kanal werden zusätzlich Einzelspuren (Stems) aufgenommen.</p>
+  </div>
+</div>
+<div class="sheet" id="menuSheet" hidden>
+  <div class="sheet-in">
+    <div class="sheet-head"><b>SESSION</b><button class="x" data-close>✕</button></div>
+    <div class="krow top">
+      <button class="tgl" id="renameBtn">UMBENENNEN</button>
+      <button class="tgl" id="newSessBtn">NEUE SESSION</button>
+      <button class="tgl" id="demoSessBtn">DEMO: DRUMS + BASS + LEAD</button>
+    </div>
+    <p class="hint">Die Session (Kanäle, Mischung, Tempo) und die Einstellungen jedes Instruments werden automatisch auf diesem Gerät gespeichert.</p>
+  </div>
+</div>
+
+<div class="start" id="start">
+  <div class="start-in">
+    <div class="mono kicker2">MISCHPULT & RECORDER</div>
+    <div class="start-title">BB-M<br>MIXER</div>
+    <button id="startBtn">Tippen zum Starten</button>
+    <p class="start-hint">Kein Ton auf dem iPhone? Stummschalter aus (keine durchgestrichene Glocke oben) und Lautstärke hoch.</p>
+  </div>
+</div>
+
+<script src="mixer/app.js"></script>
+</body>
+</html>

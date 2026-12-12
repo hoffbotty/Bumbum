@@ -101,6 +101,8 @@
     constructor() { this.voices = []; this.bpm = 120; this.patch = S.defaultPatch(); this.ready = false; this.lastNote = null; }
 
     unlock() {
+      const R = window.BBRack;
+      if (R && R.hosted) { if (!this.ctx) this.ctx = R.host.ctx; try { this.ctx.resume(); } catch (e) { /* */ } return this.ctx; }
       if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
       try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* */ }
       try { this.ctx.resume(); } catch (e) { /* */ }
@@ -193,7 +195,8 @@
       this.bus.connect(f.drive.in); f.drive.out.connect(f.chorus.in); f.chorus.out.connect(f.phaser.in);
       f.phaser.out.connect(f.delay.in); f.delay.out.connect(f.reverb.in); f.reverb.out.connect(this.eq.low);
       this.eq.low.connect(this.eq.mid); this.eq.mid.connect(this.eq.high); this.eq.high.connect(this.master);
-      this.master.connect(this.limiter); this.limiter.connect(this.analyser); this.analyser.connect(ctx.destination);
+      this.master.connect(this.limiter); this.limiter.connect(this.analyser);
+      this.analyser.connect(window.BBRack && window.BBRack.hosted ? window.BBRack.host.input(window.BBRack.ch) : ctx.destination);
 
       // --- globale LFOs ---
       this.lfo = [0, 1].map(() => { const out = g(); out.gain.value = 1; return { out, src: null, wave: null }; });
