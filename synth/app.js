@@ -231,7 +231,7 @@
       const t4 = row(c, 'top');
       const go = (play) => {
         const res = PH.generate(Y.cat, Y.item, Y.prog, Y.key, Y.bars, Y.oct);
-        if (Y.sound) { const i = S.PRESETS.findIndex((p) => p.name === cat.sound); if (i >= 0) { ST.patch = S.mergePatch(JSON.parse(JSON.stringify(S.PRESETS[i]))); ST.presetIdx = i; E.allOff(); E.apply(ST.patch); } }
+        if (Y.sound) { const snd = cat.items[Y.item].sound || cat.sound, i = S.PRESETS.findIndex((p) => p.name === snd); if (i >= 0) { ST.patch = S.mergePatch(JSON.parse(JSON.stringify(S.PRESETS[i]))); ST.presetIdx = i; E.allOff(); E.apply(ST.patch); } }
         const P = pat(); P.len = res.len; P.rate = 16; P.steps = PH.applyTies(res.steps); SQ.page = 0;
         renderHead(); save();
         if (play) { if (SQ.playing) seqStop(); if (RACK.hosted) RACK.host.play(); else seqStart(); }

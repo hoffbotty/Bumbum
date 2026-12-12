@@ -223,7 +223,7 @@
   }
   function setSample(i, buf, name) {
     const T = ST.kit.tracks[i];
-    T.sample = Object.assign({ start: 0, end: 1, reverse: false, norm: true }, T.sample || {}, { name, start: 0, end: 1 });
+    T.sample = Object.assign({ start: 0, end: 1, reverse: false, norm: true }, T.sample || {}, { name, start: 0, end: 1, url: '' });
     T.engine = 'sample'; T.decay = 1;
     E.setRaw(i, buf); IDB.put(SKEY + '-' + i, ser(buf));
     kitChanged(); renderTrack(); renderGrid();
@@ -346,10 +346,29 @@
     ST.page = 0; save(); renderAll();
   }
   function loadKit(idx, quiet) {
-    const keepSamples = ST.kit.tracks.map((t) => (t.engine === 'sample' ? t : null));
+    // eigene Samples bleiben erhalten – außer das neue Kit bringt auf dieser Spur selbst ein Sample mit
+    const keepSamples = ST.kit.tracks.map((t) => (t.engine === 'sample' && !(t.sample && t.sample.url) ? t : null));
     ST.kit = D.mergeKit(JSON.parse(JSON.stringify(D.KITS[idx]))); ST.kitIdx = idx;
-    ST.kit.tracks.forEach((t, i) => { if (keepSamples[i]) ST.kit.tracks[i] = keepSamples[i]; });
+    ST.kit.tracks.forEach((t, i) => {
+      if (t.engine === 'sample' && t.sample.url) { if (keepSamples[i]) IDB.del(SKEY + '-' + i); E.raw[i] = null; E.sbuf[i] = null; }
+      else if (keepSamples[i]) ST.kit.tracks[i] = keepSamples[i];
+    });
     E.apply(ST.kit); save(); if (!quiet) renderAll();
+    loadUrlSamples();
+  }
+  /* Eingebaute Samples (samples/…) laden – einmal pro Datei dekodieren */
+  const URLBUF = {};
+  function fetchSample(url) {
+    if (!URLBUF[url]) URLBUF[url] = fetch(url).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).then((a) => E.ctx.decodeAudioData(a)).catch((e) => { delete URLBUF[url]; throw e; });
+    return URLBUF[url];
+  }
+  async function loadUrlSamples() {
+    if (!E.ready) return;
+    await Promise.all(ST.kit.tracks.map(async (T, i) => {
+      const u = T.engine === 'sample' && T.sample && T.sample.url; if (!u) return;
+      try { const b = await fetchSample(u); if (ST.kit.tracks[i] === T) E.setRaw(i, b); } catch (e) { console.warn('Sample nicht geladen', u, e); }
+    }));
+    renderGrid(); drawWave();
   }
   function openSheet(kind) {
     const sh = $('#sheet'); sh.hidden = false; sh.dataset.kind = kind;
@@ -399,8 +418,8 @@
     requestAnimationFrame(frame);
   }
   async function restoreSamples() {
-    for (let i = 0; i < NT; i++) { const o = await IDB.get(SKEY + '-' + i); const b = deser(o); if (b) E.setRaw(i, b); }
-    renderGrid(); drawWave();
+    for (let i = 0; i < NT; i++) { const T = ST.kit.tracks[i]; if (T.sample && T.sample.url) continue; const o = await IDB.get(SKEY + '-' + i); const b = deser(o); if (b) E.setRaw(i, b); }
+    await loadUrlSamples();
   }
 
   /* ---------- Start ---------- */

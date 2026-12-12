@@ -445,34 +445,47 @@
     S.ch.forEach((c, i) => { if (c.type) plug(i, c.type, false); });
     renderStrips(); renderTabs(); renderHead();
   }
-  function demo() {
+  const DEMOS = {
+    house: {
+      name: 'Demo Session', bpm: 126, len: 16, msg: 'Demo bereit: Drums · Bass · Arp · Pad in A-Moll – drück ▶',
+      plan: (prog = 'i – VI – III – VII') => [
+        ['drums', { rhythm: 'Tech House Groove' }, { fader: 0.85 }, [[0, 8], [12, 16]]],
+        ['synth', { preset: 'Rolling Tech', phrase: { cat: 'bass', item: 'Tech House Groove', prog, key: 9, bars: 4 } }, { fader: 0.75 }, [[4, 8], [12, 16]]],
+        ['synth', { preset: 'Pluck', phrase: { cat: 'arp', item: 'Pluck Syncope', prog, key: 9, bars: 4 } }, { fader: 0.6, a: 0.25, b: 0.25, pan: -0.2 }, [[4, 16]]],
+        ['synth', { preset: 'Warm Pad', phrase: { cat: 'pad', item: 'Pad (Akkord pro Takt)', prog, key: 9, bars: 4 } }, { fader: 0.5, a: 0.35, pan: 0.2 }, [[0, 16]]],
+      ],
+    },
+    dark: {
+      name: 'Dark Techno 129', bpm: 129, len: 32, msg: 'Dark Techno bereit: Rumble-Drums · Roller-Bass · Stabs · Lead · Drone in A – drück ▶',
+      plan: (prog = 'i – bII') => [
+        ['drums', { rhythm: 'Rumble Roller' }, { fader: 0.88, hi: 0.35 }, [[0, 16], [24, 32]]],
+        ['synth', { preset: 'Dark Roller', phrase: { cat: 'bass', item: 'Dark Roller', prog, key: 9, bars: 4 } }, { fader: 0.68, mid: -0.3 }, [[8, 16], [24, 32]]],
+        ['synth', { preset: 'Dissonant Stab', phrase: { cat: 'chord', item: 'Dark Stabs', prog, key: 9, bars: 4 } }, { fader: 0.45, a: 0.3, b: 0.2, pan: -0.25, mid: -0.25, lo: -0.4 }, [[4, 16], [20, 32]]],
+        ['synth', { preset: 'Peak Time Lead', phrase: { cat: 'hook', item: 'Peak Repeat', prog, key: 9, bars: 4 } }, { fader: 0.42, a: 0.25, pan: 0.2, mid: -0.25, lo: -0.4 }, [[16, 32]]],
+        ['synth', { preset: 'Warehouse Pad', phrase: { cat: 'pad', item: 'Warehouse Drone', prog: 'i5 (Drone)', key: 9, bars: 4 } }, { fader: 0.45, a: 0.4 }, [[0, 8], [16, 24]]],
+      ],
+    },
+  };
+  function demo(kind) {
+    const Dm = DEMOS[kind] || DEMOS.house, plan = Dm.plan();
     for (let i = 0; i < NCH; i++) unplug(i);
     S.ch = Array.from({ length: NCH }, DEF_CH);
-    S.name = 'Demo Session'; S.bpm = 126;
-    // K1 Drums · K2 Bass · K3 Arp · K4 Pad – passend eingerichtet, sobald die Instrumente bereit sind
-    const prog = 'i – VI – III – VII';
-    const plan = [
-      ['drums', { rhythm: 'Tech House Groove' }, { fader: 0.85 }],
-      ['synth', { preset: 'Rolling Tech', phrase: { cat: 'bass', item: 'Tech House Groove', prog, key: 9, bars: 4 } }, { fader: 0.75 }],
-      ['synth', { preset: 'Pluck', phrase: { cat: 'arp', item: 'Pluck Syncope', prog, key: 9, bars: 4 } }, { fader: 0.6, a: 0.25, b: 0.25, pan: -0.2 }],
-      ['synth', { preset: 'Warm Pad', phrase: { cat: 'pad', item: 'Pad (Akkord pro Takt)', prog, key: 9, bars: 4 } }, { fader: 0.5, a: 0.35, pan: 0.2 }],
-    ];
+    S.name = Dm.name; S.bpm = Dm.bpm;
     plan.forEach(([type, , mix], i) => { plug(i, type, i === 0); Object.assign(S.ch[i], mix); });
-    // Arrangement: Intro (Drums + Pad), dann alle, Break ohne Drums, Drop
-    S.song.len = 16; S.song.start = 0; S.song.loop = true;
-    const on = (i, from, to) => { for (let b = from; b < to; b++) S.song.cells[i][b] = 0; };
+    // Arrangement aus dem Plan: [von, bis) je Kanal
+    S.song.len = Dm.len; S.song.start = 0; S.song.loop = true;
     S.song.cells.forEach((r) => r.fill(-1));
-    on(0, 0, 8); on(0, 12, 16); on(1, 4, 8); on(1, 12, 16); on(2, 4, 16); on(3, 0, 16);
-    applyAll(); renderStrips(); save();
+    plan.forEach(([, , , parts], i) => parts.forEach(([a, b]) => { for (let k = a; k < b; k++) S.song.cells[i][k] = 0; }));
+    applyAll(); renderStrips(); renderHead(); renderArr(); save();
     let tries = 0;
     const wait = setInterval(() => {
       tries++;
       const ready = plan.every((_, i) => CH[i].api);
-      if (ready || tries > 60) {
+      if (ready || tries > 80) {
         clearInterval(wait);
         plan.forEach(([, setup], i) => { if (CH[i].api && CH[i].api.setup) { try { CH[i].api.setup(setup); } catch (e) { console.error(e); } } });
-        setBpm(126); renderStrips();
-        toast('Demo bereit: Drums · Bass · Arp · Pad in A-Moll – drück ▶', 4000);
+        setBpm(Dm.bpm); renderStrips(); renderArr();
+        toast(Dm.msg, 4000);
       }
     }, 150);
   }
@@ -497,6 +510,7 @@
     $('#renameBtn').addEventListener('click', () => { const n = prompt('Name der Session:', S.name); if (n) { S.name = n.slice(0, 40); save(); renderHead(); } });
     $('#newSessBtn').addEventListener('click', () => { if (!confirm('Alle Kanäle leeren und neue Session starten?')) return; for (let i = 0; i < NCH; i++) unplug(i); S.ch = Array.from({ length: NCH }, DEF_CH); S.name = 'Session'; applyAll(); save(); renderStrips(); renderTabs(); renderHead(); $('#menuSheet').hidden = true; });
     $('#demoSessBtn').addEventListener('click', () => { $('#menuSheet').hidden = true; demo(); });
+    $('#demoDarkBtn').addEventListener('click', () => { $('#menuSheet').hidden = true; demo('dark'); });
     $$('[data-close]').forEach((b) => b.addEventListener('click', () => { b.closest('.sheet').hidden = true; }));
     $$('.sheet').forEach((s) => s.addEventListener('pointerdown', (e) => { if (e.target === s) s.hidden = true; }));
     document.addEventListener('pointerdown', () => { if (ctx && ctx.state !== 'running') unlock(); }, true);

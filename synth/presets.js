@@ -99,6 +99,38 @@
     P('Dub Chord', 'Brass', { osc: [o('saw'), o('saw', { fine: 8, level: 0.7 }), off], flt: { type: 'lowpass', slope: 24, cut: 0.3, res: 0.45, env: 0.5 },
       env: { amp: env(0, 0.4, 0.2, 0.3), flt: env(0, 0.3, 0.05, 0.2) }, fx: fx({ delay: { on: true, div: 3, fb: 0.55, mix: 0.4 }, reverb: { on: true, mix: 0.3 } }) }),
 
+    /* ---------------- DARK TECHNO (passend zu den BB-D Dark-Kits, Grundton A) ---------------- */
+    P('Rumble Sub', 'Dark Techno', { gain: 1.3, osc: [o('sine', { level: 0.95 }), o('tri', { oct: 1, level: 0.18 }), off], flt: { type: 'lowpass', slope: 24, cut: 0.35, res: 0.1, env: 0.15, key: 0.2 },
+      env: { amp: env(0.002, 0.22, 0.0, 0.06, 0.7), flt: env(0, 0.12, 0, 0.05) }, voice: { mode: 'mono', glide: 0 }, fx: fx({ drive: { on: true, amt: 0.35, tone: 0.4 } }),
+      seq: seq([null, null, -15, null, null, null, -15, null, null, null, -15, null, null, null, -15, null]) }),
+    P('Dark Roller', 'Dark Techno', { gain: 1.2, osc: [o('saw', { level: 0.8 }), o('square', { oct: -1, fine: 6, level: 0.45 }), off], sub: { level: 0.35, wave: 'sine', oct: -1 },
+      flt: { type: 'lowpass', slope: 24, cut: 0.2, res: 0.5, env: 0.42, key: 0.25, drive: 0.35 }, env: { amp: env(0, 0.17, 0.0, 0.05, 0.65), flt: env(0, 0.11, 0, 0.06, 0.75) },
+      lfo: [{ wave: 'tri', rate: 0.07, depth: 0.25, dest: 'cutoff' }], voice: { mode: 'mono', glide: 0 }, fx: fx({ drive: { on: true, amt: 0.3, tone: 0.5 } }),
+      seq: seq([null, -3, -3, -2, null, -3, -3, -4, null, -3, -3, -2, null, -3, { n: 9, a: true }, -3]) }),
+    P('Peak Time Lead', 'Dark Techno', { gain: 0.7, osc: [o('saw', { uni: 5, det: 0.32 }), o('square', { oct: -1, level: 0.35 }), off], flt: { type: 'lowpass', slope: 24, cut: 0.42, res: 0.35, env: 0.3, drive: 0.25 },
+      env: { amp: env(0.004, 0.3, 0.55, 0.18), flt: env(0, 0.22, 0.2, 0.2) }, voice: { mode: 'legato', glide: 0.04 },
+      fx: fx({ drive: { on: true, amt: 0.25, tone: 0.6 }, delay: { on: true, div: 3, fb: 0.38, mix: 0.24, ping: true }, reverb: { on: true, size: 0.7, mix: 0.25 } }),
+      seq: seq([10, null, 10, null, 10, null, 10, null, 7, null, 3, null, 1, null, null, null]) }),
+    P('Dissonant Stab', 'Dark Techno', { gain: 2.4, master: 0.8, osc: [o('saw', { uni: 3, det: 0.28 }), o('square', { semi: 1, level: 0.22 }), off], flt: { type: 'lowpass', slope: 24, cut: 0.36, res: 0.4, env: 0.48 },
+      env: { amp: env(0, 0.24, 0.0, 0.25, 0.6), flt: env(0, 0.14, 0, 0.12, 0.8) }, voice: { mode: 'poly', voices: 8 },
+      fx: fx({ delay: { on: true, div: 3, fb: 0.5, mix: 0.32 }, reverb: { on: true, size: 0.8, mix: 0.35 } }),
+      seq: seq([null, null, null, 9, null, null, null, null, null, null, 9, null, null, null, null, null]) }),
+    P('Hypnotic Drone', 'Dark Techno', { gain: 3.6, osc: [o('saw', { oct: -1, uni: 3, det: 0.22 }), o('saw', { semi: 7, fine: -9, level: 0.45 }), off], noise: 0.06,
+      flt: { type: 'lowpass', slope: 24, cut: 0.26, res: 0.55, env: 0.05 }, env: { amp: env(0.6, 1, 1, 1.5) },
+      lfo: [{ wave: 'sine', rate: 0.25, sync: true, depth: 0.4, dest: 'cutoff' }, { wave: 'tri', rate: 0.08, depth: 0.1, dest: 'pitch' }],
+      voice: { mode: 'mono', glide: 0.3 }, fx: fx({ phaser: { on: true, rate: 0.08, depth: 0.6, fb: 0.5, mix: 0.4 }, reverb: { on: true, size: 0.9, mix: 0.4 } }) }),
+    P('Dark Acid', 'Dark Techno', { gain: 0.8, osc: [o('saw', { level: 0.9 }), off, off], flt: { type: 'lowpass', slope: 24, cut: 0.16, res: 0.8, env: 0.6, key: 0.2, drive: 0.5 },
+      env: { amp: env(0, 0.3, 0.5, 0.06, 0.5), flt: env(0, 0.2, 0, 0.08, 0.75) }, voice: { mode: 'legato', glide: 0.2, vel: 0.7 },
+      fx: fx({ drive: { on: true, amt: 0.45, tone: 0.5 }, delay: { on: true, div: 3, fb: 0.35, mix: 0.2 } }),
+      seq: seq([-3, null, -3, 9, { n: -2, s: true }, -3, null, -3, 9, null, { n: -3, a: true }, -2, null, -3, { n: 10, s: true }, 9]) }),
+    P('Warehouse Pad', 'Dark Techno', { gain: 2.8, osc: [o('saw', { uni: 5, det: 0.35 }), o('pulse', { pw: 0.3, oct: -1, level: 0.35 }), off], noise: 0.04,
+      flt: { type: 'lowpass', slope: 24, cut: 0.3, res: 0.3, env: 0.12 }, env: { amp: env(0.8, 1, 0.85, 1.2), flt: env(1, 1.2, 0.4, 1) },
+      lfo: [{ wave: 'tri', rate: 0.06, depth: 0.25, dest: 'cutoff' }], voice: { mode: 'poly', voices: 6 }, fx: fx({ chorus: { on: true, mix: 0.4 }, reverb: { on: true, size: 0.95, mix: 0.5 } }) }),
+    P('Metal Sequence', 'Dark Techno', { gain: 4.2, osc: [o('sine'), o('sine', { oct: 1, semi: 6, level: 0 }), off], fm: 0.5, flt: { type: 'lowpass', slope: 12, cut: 0.55, res: 0.25, env: 0.2 },
+      env: { amp: env(0, 0.16, 0, 0.1, 0.8), mod: { a: 0, d: 0.1, s: 0, r: 0.1, curve: 0.7, dest: 'fm', amt: 0.55 } }, voice: { mode: 'poly', voices: 4 },
+      fx: fx({ delay: { on: true, div: 3, fb: 0.45, mix: 0.3 }, reverb: { on: true, size: 0.7, mix: 0.3 } }),
+      seq: seq([9, null, null, 21, null, null, 10, null, 9, null, null, 21, null, 22, null, null]) }),
+
     /* ---------------- SEQUENZEN / ARP ---------------- */
     P('Berlin Sequence', 'Sequenz', { gain: 1.4, osc: [o('saw'), o('square', { oct: -1, level: 0.4 }), off], flt: { type: 'lowpass', slope: 24, cut: 0.28, res: 0.45, env: 0.5 },
       env: { amp: env(0, 0.3, 0.2, 0.15), flt: env(0, 0.2, 0.05, 0.1) }, lfo: [{ wave: 'tri', rate: 0.12, depth: 0.35, dest: 'cutoff' }], fx: fx({ delay: { on: true, div: 3, fb: 0.4, mix: 0.25 } }),
@@ -123,5 +155,5 @@
     P('Wind', 'FX', { gain: 2.6, osc: [o('noise'), off, off], flt: { type: 'bandpass', slope: 12, cut: 0.45, res: 0.7, env: 0 },
       env: { amp: env(0.6, 1, 1, 0.9) }, lfo: [{ wave: 'sine', rate: 0.1, depth: 0.6, dest: 'cutoff' }, { wave: 'tri', rate: 0.08, depth: 0.5, dest: 'pan' }], fx: fx({ reverb: { on: true, size: 0.9, mix: 0.5 } }) }),
   ];
-  S.CATEGORIES = ['Bass', 'Lead', 'Pad', 'Keys', 'Pluck', 'Brass', 'Sequenz', 'FX'];
+  S.CATEGORIES = ['Dark Techno', 'Bass', 'Lead', 'Pad', 'Keys', 'Pluck', 'Brass', 'Sequenz', 'FX'];
 })();

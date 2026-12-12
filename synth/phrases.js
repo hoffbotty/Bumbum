@@ -19,13 +19,17 @@
     { name: 'vi – IV – I – V', mode: 'major', tag: 'Uplifting', ch: [[9, 'm'], [5, ''], [0, ''], [7, '']] },
     { name: 'ii7 – V7 – Imaj7 – vi7', mode: 'major', tag: 'Classic House', ch: [[2, 'm7'], [7, '7'], [0, 'maj7'], [9, 'm7']] },
     { name: 'IV – V – vi – vi', mode: 'major', tag: 'Progressive', ch: [[5, ''], [7, ''], [9, 'm'], [9, 'm']] },
+    { name: 'i – bII', mode: 'minor', tag: 'Dark Techno (phrygisch)', ch: [[0, 'm'], [1, '']] },
+    { name: 'i – bVII – bII – i', mode: 'minor', tag: 'Dark Peak Time', ch: [[0, 'm'], [10, ''], [1, ''], [0, 'm']] },
+    { name: 'i5 (Drone)', mode: 'minor', tag: 'Hypnotic Drone', ch: [[0, '5']] },
+    { name: 'i(add b9)', mode: 'minor', tag: 'Dissonant Stab', ch: [[0, 'mb9']] },
   ];
-  const Q = { '': [0, 4, 7], m: [0, 3, 7], m7: [0, 3, 7, 10], 7: [0, 4, 7, 10], maj7: [0, 4, 7, 11] };
+  const Q = { '': [0, 4, 7], m: [0, 3, 7], 5: [0, 7, 12], mb9: [0, 3, 7, 13], m7: [0, 3, 7, 10], 7: [0, 4, 7, 10], maj7: [0, 4, 7, 11] };
   const NN = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
   PH.KEYS = NN;
 
   /* Bausteine pro Takt (16 Steps)
-     Bass-Tokens: R Grundton · O Oktave · 5 Quinte · 3 Terz · 7 Septime · - Haltebogen · . Pause · Großbuchstaben-Varianten r/o mit Slide */
+     Bass-Tokens: R Grundton · O Oktave · 5 Quinte · 3 Terz · 7 Septime · ^ Halbton drüber · < Halbton drunter · - Haltebogen · . Pause · Großbuchstaben-Varianten r/o mit Slide */
   const BASS = [
     { name: 'Offbeat House', tag: 'House', p: '..R-..R-..R-..R-' },
     { name: 'Rolling Techno', tag: 'Techno', p: '.RRR.RRR.RRR.RRR' },
@@ -39,6 +43,10 @@
     { name: 'Sub (lang)', tag: 'Alle', p: 'R---------------' },
     { name: 'Bounce', tag: 'Tech House', p: 'R.ORR.O.R.OR.RO.' },
     { name: 'Hypnotic 16tel', tag: 'Hypnotic', p: 'RRORRROR5RORR3RO' },
+    { name: 'Dark Roller', tag: 'Dark Techno', p: '.RR^.RR<.RR^.RO<', sound: 'Dark Roller' },
+    { name: 'Rumble Offbeat', tag: 'Dark Techno', p: '..R...R...R...R.', sound: 'Rumble Sub' },
+    { name: 'Phrygian Gallop', tag: 'Dark Techno', p: '.R^R.R^R.R^R.<R.', sound: 'Dark Roller' },
+    { name: 'Dark Acid Crawl', tag: 'Dark Techno', p: 'R.r^.R<.Ro.^R.r<', acid: true, sound: 'Dark Acid' },
   ];
   // Arps: Index in Akkordtöne (0,1,2,3 = Terz…, 4 = Oktave), '.' Pause
   const ARPS = [
@@ -57,6 +65,9 @@
     { name: 'Deep Pluck Hook', tag: 'Deep House', p: [[2, 2, 1], [6, 1, 2], [9, 1, 1], [11, 1, 2], [12, 4, 3]] },
     { name: 'Techno Riff', tag: 'Techno', p: [[0, 1, 2], [3, 1, 2], [6, 1, 3], [8, 1, 2], [11, 1, 1], [14, 1, 2]] },
     { name: 'Vocal-Chop Rhythm', tag: 'Tech House', p: [[1, 1, 2], [3, 1, 2], [6, 2, 3], [10, 1, 1], [11, 1, 2], [14, 2, 2]] },
+    { name: 'Peak Repeat', tag: 'Dark Techno', p: [[0, 1, 3], [2, 1, 3], [4, 1, 3], [6, 1, 3], [8, 1, 2], [10, 1, 1], [12, 2, 0]], sound: 'Peak Time Lead', shift: -12 },
+    { name: 'Dark Call', tag: 'Dark Techno', p: [[0, 2, 2], [3, 1, 3], [6, 2, 2], [9, 1, 1], [12, 3, 0]], sound: 'Peak Time Lead', shift: -12 },
+    { name: 'Metal Tick', tag: 'Dark Techno', p: [[0, 1, 3], [3, 1, 2], [6, 1, 3], [11, 1, 2], [13, 1, 3]], sound: 'Metal Sequence' },
   ];
   // Akkord-Rhythmen: [Step, Länge]
   const CHORDS = [
@@ -67,13 +78,15 @@
     { name: 'Synth-Pump 8tel', tag: 'Progressive', r: [[0, 1], [2, 1], [4, 1], [6, 1], [8, 1], [10, 1], [12, 1], [14, 1]] },
     { name: 'Trance-Gate 16tel', tag: 'Trance', r: Array.from({ length: 16 }, (_, i) => [i, 1]).filter((x, i) => i % 4 !== 3) },
     { name: 'Garage Swing', tag: 'Garage', r: [[0, 2], [3, 1], [7, 2], [10, 1], [14, 1]] },
+    { name: 'Dark Stabs', tag: 'Dark Techno', r: [[3, 1], [10, 1]], sound: 'Dissonant Stab' },
+    { name: 'Peak Stab Run', tag: 'Dark Techno', r: [[0, 1], [3, 1], [6, 1], [10, 1], [13, 1]], sound: 'Dissonant Stab' },
   ];
   PH.CATS = [
     { id: 'bass', label: 'Basslines', items: BASS, oct: 36, sound: 'Fat Moog Bass' },
     { id: 'arp', label: 'Arps', items: ARPS, oct: 60, sound: 'Pluck' },
     { id: 'hook', label: 'Hooks / Leads', items: HOOKS, oct: 60, sound: 'Supersaw Lead' },
     { id: 'chord', label: 'Akkorde', items: CHORDS, oct: 60, sound: 'Dub Chord' },
-    { id: 'pad', label: 'Pads', items: [{ name: 'Pad (Akkord pro Takt)', tag: 'Alle', r: [[0, 16]] }, { name: 'Pad (2 Takte)', tag: 'Alle', r: [[0, 16]], slow: true }], oct: 60, sound: 'Warm Pad' },
+    { id: 'pad', label: 'Pads', items: [{ name: 'Pad (Akkord pro Takt)', tag: 'Alle', r: [[0, 16]] }, { name: 'Pad (2 Takte)', tag: 'Alle', r: [[0, 16]], slow: true }, { name: 'Warehouse Drone', tag: 'Dark Techno', r: [[0, 16]], slow: true, sound: 'Warehouse Pad' }], oct: 60, sound: 'Warm Pad' },
   ];
 
   const chordAt = (prog, bar, root, slow) => {
@@ -89,7 +102,7 @@
   /* Erzeugt Steps (16tel-Raster) */
   PH.generate = function (catId, itemIdx, progIdx, keyRoot, bars, octShift) {
     const cat = PH.CATS.find((c) => c.id === catId), it = cat.items[itemIdx], prog = PH.PROGS[progIdx];
-    const len = bars * 16, base = cat.oct + (octShift || 0) * 12, root = keyRoot;
+    const len = bars * 16, base = cat.oct + (octShift || 0) * 12 + (it.shift || 0), root = keyRoot;
     const steps = Array.from({ length: 128 }, () => step({}));
     let prev = null;
     for (let bar = 0; bar < bars; bar++) {
@@ -101,7 +114,7 @@
           const ch = it.p[i]; if (ch === '.' || ch === '-') continue;
           let len16 = 1; while (i + len16 < 16 && it.p[i + len16] === '-') len16++;
           const up = ch.toUpperCase();
-          const n = up === 'O' ? bRoot + 12 : up === '5' ? bRoot + 7 : up === '3' ? bRoot + c.iv[1] : up === '7' ? bRoot + (c.iv[3] || 10) : bRoot;
+          const n = ch === '^' ? bRoot + 1 : ch === '<' ? bRoot - 1 : up === 'O' ? bRoot + 12 : up === '5' ? bRoot + 7 : up === '3' ? bRoot + c.iv[1] : up === '7' ? bRoot + (c.iv[3] || 10) : bRoot;
           steps[o + i] = step({ on: true, note: n, vel: i % 4 === 2 ? 1 : 0.82, gate: len16 > 1 ? Math.min(1, len16 * 0.95) : 0.55, slide: ch !== up && it.acid, acc: it.acid && i % 3 === 0 });
           if (len16 > 1) steps[o + i].gate = 1; // Haltebogen: volle Länge, Rest per Tie (nächste Steps leer)
           if (len16 > 1) steps[o + i].tie = len16;
