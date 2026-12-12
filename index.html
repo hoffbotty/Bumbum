@@ -123,6 +123,7 @@
   <nav class="toolbar">
     <button class="tool hot" id="openGrooves2">🗂 Groove-Datenbank</button>
     <button class="tool hot" id="openSong2">🎤 Song → Club</button>
+    <button class="tool hot" id="openModules">🔌 Module</button>
     <button class="tool hot" id="openPractice">🥁 Drumpad üben</button>
     <button class="tool hot" id="openLibrary">📚 Library</button>
     <button class="tool hot" id="openSynth">🎛 Bass Synth</button>
@@ -136,6 +137,23 @@
     <button class="tool" id="openHelp">?</button>
   </nav>
 </main>
+
+<!-- MODULE / LINK -->
+<div class="overlay" id="moduleOverlay" hidden>
+  <div class="panel md">
+    <div class="phead"><span class="ptitle">MODULE · BUMBUM LINK</span><span class="mono md-status" id="mdStatus"></span><button class="x" data-close>✕</button></div>
+    <div class="ptools">
+      <button class="pbtn hot" id="mdAdd">＋ BB-1 Synth einstecken</button>
+      <button class="pbtn" id="mdWindow">↗ BB-1 in neuem Fenster</button>
+      <div class="md-peers" id="mdPeers"></div>
+    </div>
+    <details class="md-routing-wrap" open><summary class="mono">SPUREN → AUSGANG</summary><div class="md-routing" id="mdRouting"></div></details>
+    <div class="chips" id="mdTabs"></div>
+    <div class="md-frames" id="mdFrames">
+      <div class="md-empty" id="mdEmpty">Noch kein Modul eingesteckt. Tippe auf „＋ BB-1 Synth einstecken“. Jeder BB-1 hört auf einen eigenen Kanal (K1–K8). Unter „Spuren → Ausgang“ legst du fest, welche Spur ihn spielt.</div>
+    </div>
+  </div>
+</div>
 
 <!-- SONG → CLUB -->
 <div class="overlay" id="songOverlay" hidden>
@@ -441,6 +459,7 @@
     <div class="help">
       <p><b>Library:</b> Tippe auf 📚 Library. Kits laden 7 Sounds plus passendes Pattern, Presets landen auf der gewählten Spur, Samples und Loops (folgen automatisch dem Tempo) ebenso. Antippen = vorhören, Doppeltippen = laden.</p>
       <p><b>Kein Ton am iPhone?</b> Ist oben neben der Uhr eine durchgestrichene Glocke, ist der Stummmodus an – iOS macht dann Web-Audio stumm. Am besten den Stummschalter umlegen. Notlösung: unten „Stumm-Umgehung“ einschalten – der Ton läuft dann wie ein Video, kann aber mit der Zeit leiern (langsamer/tiefer). In der Web-Version in Safari ist die Umgehung meist nicht nötig.</p>
+      <p><b>🔌 Module:</b> Stecke einen oder mehrere BB-1 Synthesizer ein (jeder auf einem eigenen Kanal K1–K8). Unter „Spuren → Ausgang“ oder im Mixer schickst du eine Spur an ein Modul statt an den internen Klang. Tempo und Start/Stop werden mitgeschickt. Der BB-1 läuft auch alleine (synth.html) – in einem zweiten Fenster derselben Seite verbindet er sich automatisch.</p>
       <p><b>🎤 Song → Club:</b> Akkorde eines Songs eintippen (z. B. „Am F C G“, deutsch auch „a F C G“, Takte mit „|“, Längen mit „Am:2“) oder per Akkord-Hilfe/Akkordfolgen einfügen. Stil wählen (House, Tech House, Techno, Electro), Bass-, Akkord- und Lead-Stil festlegen und „Erzeugen &amp; hören“ drücken. Die Hook spielst du mit „Melodie einspielen“ auf Spur 8 ein und übernimmst sie dann mit „Meine Melodie“. Bis 8 Takte.</p>
       <p><b>🗂 Grooves:</b> Oben „GROOVES ▾“ öffnet die Datenbank mit 136 Grooves (House, Tech House, Techno, Electro in je 4–5 Unterstilen). Antippen lädt und spielt den Groove. Danach im Editor jede Spur ändern: <b>GRID</b> (alle Spuren, tippen/ziehen), <b>VEL</b> (Lautstärke pro Step), <b>PITCH</b> (Tonhöhe/Note/Slice), <b>CHANCE</b> (Wahrscheinlichkeit). <b>RANDOM</b> variiert die gewählte Spur passend zum Stil, ↶ bzw. SET macht es rückgängig. Eigene Grooves speicherst du in der Datenbank unter „Meine“.</p>
       <p><b>🥁 Drumpad üben:</b> iPhone quer drehen – links und rechts je ein großes Pad (Tastatur: F und J). ⚙ Sound auf dem Pad wählt Drums, Samples, ein eigenes Sample oder eine deiner Spuren. In der Mitte das Metronom: ▶ Start, −/+ oder übers Display wischen für das Tempo, TAP. Die Anzeige sagt dir, ob du zu früh oder zu spät warst. Unter ⚙: Taktart, 8tel/Triolen/16tel, Klick-Sound, „Stille Takte“ zum Tempo-Halten, Toleranz, Einzählen, Pattern mitlaufen lassen und Latenz-Kalibrierung.</p>
@@ -479,6 +498,7 @@
   </div>
 </div>
 
+<script src="link/bblink.js"></script>
 <script src="js/core.js"></script>
 <script src="js/dsp.js"></script>
 <script src="js/audio.js"></script>
@@ -492,6 +512,7 @@
 <script src="js/grooves.js"></script>
 <script src="js/editor.js"></script>
 <script src="js/songclub.js"></script>
+<script src="js/modules.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

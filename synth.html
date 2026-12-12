@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#151514">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>BB-1 Synth</title>
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="synth/synth.css">
+</head>
+<body>
+<div id="app">
+  <header class="hero">
+    <div class="kicker mono"><span>BUMBUM / BB-1 SYNTH</span><button class="pill mono" id="linkPill">● ALLEIN</button></div>
+    <div class="preset-row">
+      <button class="nav" id="pPrev" aria-label="Vorheriges Instrument">‹</button>
+      <h1 id="pName">INIT</h1>
+      <button class="nav" id="pNext" aria-label="Nächstes Instrument">›</button>
+    </div>
+    <div class="sub mono" id="pCat">INIT</div>
+    <div class="hero-bar">
+      <button class="hb acc" id="presetsBtn">INSTRUMENTE ▾</button>
+      <button class="hb" id="saveBtn">SPEICHERN</button>
+      <button class="hb" id="randBtn" title="Zufalls-Sound">🎲</button>
+      <div class="hb-knob" id="masterKnob"></div>
+    </div>
+  </header>
+
+  <section class="panel display">
+    <canvas id="scope"></canvas>
+    <div class="disp-foot mono"><span id="dispInfo">0 STIMMEN</span><span id="dispBpm">120 BPM</span></div>
+  </section>
+
+  <nav class="tabs" id="tabs">
+    <button data-p="osc" class="on">OSC</button><button data-p="filter">FILTER</button><button data-p="env">ENV</button>
+    <button data-p="lfo">LFO</button><button data-p="fx">FX</button><button data-p="seq">SEQ</button><button data-p="arp">ARP</button><button data-p="link">LINK</button>
+  </nav>
+  <section class="page" id="page"></section>
+
+  <div class="dock">
+    <div class="dock-bar">
+      <button class="hb" id="playBtn" aria-label="Sequencer Start/Stop"><span class="ico play"></span></button>
+      <div class="bpm"><button class="hb sm" id="bpmDown">−</button><span><b id="bpmVal">120</b><i class="mono">BPM</i></span><button class="hb sm" id="bpmUp">+</button></div>
+      <button class="hb sm2" id="octDown">OCT −</button><span class="mono oct" id="octVal">C3</span><button class="hb sm2" id="octUp">OCT +</button>
+      <button class="hb sm2" id="holdBtn">HOLD</button>
+    </div>
+    <div class="kbd" id="kbd"></div>
+  </div>
+</div>
+
+<div class="sheet" id="presetSheet" hidden>
+  <div class="sheet-in">
+    <div class="sheet-head"><b>INSTRUMENTE</b><button class="x" data-close>✕</button></div>
+    <div class="cats" id="presetCats"></div>
+    <div class="plist" id="presetList"></div>
+    <div class="sheet-foot">
+      <button class="hb sm2" id="exportBtn">EXPORT</button>
+      <label class="hb sm2 file">IMPORT<input type="file" id="importFile" accept=".json,application/json" hidden></label>
+    </div>
+  </div>
+</div>
+
+<div class="start" id="start">
+  <div class="start-in">
+    <div class="mono kicker2">BUMBUM</div>
+    <div class="start-title">BB-1<br>SYNTH</div>
+    <button id="startBtn">Tippen zum Starten</button>
+  </div>
+</div>
+
+<script src="link/bblink.js"></script>
+<script src="synth/engine.js"></script>
+<script src="synth/presets.js"></script>
+<script src="synth/app.js"></script>
+</body>
+</html>
