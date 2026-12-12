@@ -616,11 +616,8 @@
         <input type="range" class="lvl" min="0" max="100" value="${Math.round(p.level * 100)}">
         <div class="vlabel"><span>Pan</span><span class="vP">${BB.formatParam('pan', p.pan)}</span></div>
         <input type="range" class="pan" min="-100" max="100" value="${Math.round(p.pan * 100)}">
-        <div class="row"><button class="mbtn m ${p.mute ? 'on' : ''}">M</button><button class="mbtn s ${p.solo ? 'on' : ''}">S</button></div>
-        <div class="vlabel"><span>Ausgang</span></div>
-        <select class="outSel"><option value="0">Intern</option>${[1, 2, 3, 4, 5, 6, 7, 8].map((c) => `<option value="${c}" ${p.out === c ? 'selected' : ''}>→ Link K${c}</option>`).join('')}</select>`;
+        <div class="row"><button class="mbtn m ${p.mute ? 'on' : ''}">M</button><button class="mbtn s ${p.solo ? 'on' : ''}">S</button></div>`;
       const upd = () => { BB.Audio.applyPart(i); BB.save(); if (i === UI.part) { UI.refreshKnobs(); UI.lcd(); } };
-      $('.outSel', s).addEventListener('change', (e) => { p.out = +e.target.value; BB.save(); });
       $('.ifxT', s).addEventListener('change', (e) => { p.ifxType = e.target.value; if (p.ifxType !== 'OFF' && p.ifx < 0.05) { p.ifx = 0.5; $('.ifxA', s).value = 50; $('.vA', s).textContent = '50%'; } upd(); });
       $('.ifxA', s).addEventListener('input', (e) => { p.ifx = e.target.value / 100; $('.vA', s).textContent = e.target.value + '%'; upd(); });
       $('.lvl', s).addEventListener('input', (e) => { p.level = e.target.value / 100; $('.vL', s).textContent = e.target.value; upd(); });

@@ -134,7 +134,7 @@ button { font-family: inherit; cursor: pointer; }
 .start button { background: transparent; border: 1px solid var(--acc); color: var(--acc); border-radius: 999px; padding: 14px 26px; font-family: var(--mono); font-size: 15px; letter-spacing: .06em; }
 .toast { position: fixed; left: 50%; bottom: 220px; transform: translateX(-50%); background: #222220; border: 1px solid var(--acc); color: var(--txt); padding: 9px 14px; border-radius: 999px; z-index: 200; font-size: 13px; font-weight: 700; pointer-events: none; }
 
-/* eingebettet in BUMBUM */
+/* kompakte Ansicht (?embed) */
 body.embed #app { padding-top: 8px; }
 body.embed .preset-row h1 { font-size: 30px; }
 body.embed .display { display: none; }

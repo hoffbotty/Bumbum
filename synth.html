@@ -15,7 +15,7 @@
 <body>
 <div id="app">
   <header class="hero">
-    <div class="kicker mono"><span>BUMBUM / BB-1 SYNTH</span><button class="pill mono" id="linkPill">● ALLEIN</button></div>
+    <div class="kicker mono"><span>BB-1 SYNTH</span><span class="mono">POLY · SEQ · ARP</span></div>
     <div class="preset-row">
       <button class="nav" id="pPrev" aria-label="Vorheriges Instrument">‹</button>
       <h1 id="pName">INIT</h1>
@@ -37,7 +37,7 @@
 
   <nav class="tabs" id="tabs">
     <button data-p="osc" class="on">OSC</button><button data-p="filter">FILTER</button><button data-p="env">ENV</button>
-    <button data-p="lfo">LFO</button><button data-p="fx">FX</button><button data-p="seq">SEQ</button><button data-p="arp">ARP</button><button data-p="link">LINK</button>
+    <button data-p="lfo">LFO</button><button data-p="fx">FX</button><button data-p="seq">SEQ</button><button data-p="arp">ARP</button>
   </nav>
   <section class="page" id="page"></section>
 
@@ -66,13 +66,12 @@
 
 <div class="start" id="start">
   <div class="start-in">
-    <div class="mono kicker2">BUMBUM</div>
+    <div class="mono kicker2">SYNTHESIZER</div>
     <div class="start-title">BB-1<br>SYNTH</div>
     <button id="startBtn">Tippen zum Starten</button>
   </div>
 </div>
 
-<script src="link/bblink.js"></script>
 <script src="synth/engine.js"></script>
 <script src="synth/presets.js"></script>
 <script src="synth/app.js"></script>

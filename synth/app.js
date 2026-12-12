@@ -1,5 +1,5 @@
 'use strict';
-/* BB-1 Synth – Oberfläche, Sequencer, Arpeggiator, Keyboard, MIDI, BUMBUM Link */
+/* BB-1 Synth – Oberfläche, Sequencer, Arpeggiator, Keyboard, MIDI */
 (function () {
   const S = window.BBS;
   const $ = (q, r) => (r || document).querySelector(q);
@@ -18,24 +18,22 @@
     patterns: Array.from({ length: 8 }, () => ({ len: 16, rate: 16, swing: 0, steps: newSteps() })), pat: 0,
     sel: 0, stepRec: false, keyTrans: true, transpose: 0,
     arp: { on: false, mode: 'up', oct: 1, rate: 16, gate: 0.5 },
-    link: { ch: clamp(+params.get('ch') || 1, 1, 8), clock: 'int' },
   };
 
   /* ---------- Speichern ---------- */
   function save() {
     clearTimeout(save.t);
     save.t = setTimeout(() => {
-      try { localStorage.setItem(EMBED ? 'bb1-state-embed-' + ST.link.ch : 'bb1-state', JSON.stringify({ patch: ST.patch, presetIdx: ST.presetIdx, bpm: ST.bpm, patterns: ST.patterns, pat: ST.pat, arp: ST.arp, link: ST.link, oct: ST.oct })); } catch (e) { /* */ }
+      try { localStorage.setItem('bb1-state', JSON.stringify({ patch: ST.patch, presetIdx: ST.presetIdx, bpm: ST.bpm, patterns: ST.patterns, pat: ST.pat, arp: ST.arp, oct: ST.oct })); } catch (e) { /* */ }
     }, 300);
   }
   function load() {
     try {
-      const d = JSON.parse(localStorage.getItem(EMBED ? 'bb1-state-embed-' + ST.link.ch : 'bb1-state') || 'null');
+      const d = JSON.parse(localStorage.getItem('bb1-state') || 'null');
       if (!d) return;
       ST.patch = S.mergePatch(d.patch); ST.presetIdx = d.presetIdx || 0; ST.bpm = d.bpm || 120; ST.oct = d.oct || 48;
       if (Array.isArray(d.patterns)) ST.patterns = d.patterns.map((p) => Object.assign({ len: 16, rate: 16, swing: 0 }, p, { steps: (p.steps || newSteps()).concat(newSteps()).slice(0, 32) }));
       ST.pat = d.pat || 0; Object.assign(ST.arp, d.arp || {});
-      if (d.link && !params.has('ch')) Object.assign(ST.link, d.link);
     } catch (e) { /* */ }
   }
   const userPresets = () => { try { return JSON.parse(localStorage.getItem('bb1-user') || '[]'); } catch (e) { return []; } };
@@ -103,8 +101,8 @@
   function renderHead() {
     const p = ST.patch;
     $('#pName').textContent = (p.name || 'INIT').toUpperCase();
-    $('#pCat').textContent = `${(p.cat || '').toUpperCase()} · ${p.voice.mode.toUpperCase()} · KANAL ${ST.link.ch}`;
-    $('#bpmVal').textContent = Math.round(ST.bpm); $('#dispBpm').textContent = `${Math.round(ST.bpm)} BPM${ST.link.clock === 'ext' ? ' · EXT' : ''}`;
+    $('#pCat').textContent = `${(p.cat || '').toUpperCase()} · ${p.voice.mode.toUpperCase()}`;
+    $('#bpmVal').textContent = Math.round(ST.bpm); $('#dispBpm').textContent = `${Math.round(ST.bpm)} BPM`;
     $('#octVal').textContent = nName(ST.oct);
     $('#holdBtn').classList.toggle('on', ST.hold);
   }
@@ -220,7 +218,6 @@
       const n = document.createElement('p'); n.className = 'hint'; n.textContent = 'Akkord auf dem Keyboard halten → wird arpeggiert. HOLD (unten) hält die Töne fest.';
       c.appendChild(n);
     },
-    link() { renderLink(); },
   };
   function renderPage() {
     $('#page').innerHTML = '';
@@ -532,62 +529,6 @@
   function setOct(d) { ST.oct = clamp(ST.oct + d, 12, 96); buildKbd(); renderHead(); save(); }
   function setBpm(b) { ST.bpm = clamp(Math.round(b), 30, 300); E.setBpm(ST.bpm); if (SQ.playing) SQ.t0 = SQ.next - SQ.step * stepDur(); renderHead(); save(); }
 
-  /* ---------- BUMBUM Link ---------- */
-  const L = window.BBLink.create({ name: 'BB-1 Synth', kind: 'synth', info: { ch: ST.link.ch, preset: ST.patch.name } });
-  const linkVoices = new Map();
-  L.on('note', (d) => {
-    if (!E.ready || +d.ch !== ST.link.ch) return;
-    const t = Math.max(E.now(), window.BBLink.epochToCtx(E.ctx, d.at));
-    if (d.on) {
-      const v = E.noteOn(d.note, d.vel == null ? 0.85 : d.vel, t, d.dur == null ? null : d.dur);
-      if (d.dur == null && d.id) linkVoices.set(d.id, v);
-      flashLink();
-    } else if (d.id && linkVoices.has(d.id)) { E.noteOff(linkVoices.get(d.id), t); linkVoices.delete(d.id); }
-  });
-  L.on('clock', (d) => {
-    if (ST.link.clock !== 'ext' || !E.ready) return;
-    if (d.bpm) setBpm(d.bpm);
-    if (d.cmd === 'start') seqStart(window.BBLink.epochToCtx(E.ctx, d.at));
-    if (d.cmd === 'stop') seqStop();
-  });
-  L.on('param', (d) => {
-    if (d.ch != null && +d.ch !== ST.link.ch) return;
-    if (d.key === 'master') { ST.patch.master = clamp(+d.value, 0, 1); changed(); }
-    if (d.key === 'preset') { const i = S.PRESETS.findIndex((p) => p.name === d.value); if (i >= 0) loadPreset(i); }
-    if (d.key === 'ch') { ST.link.ch = clamp(+d.value, 1, 8); L.setInfo({ ch: ST.link.ch }); renderHead(); if (ST.page === 'link') renderPage(); }
-  });
-  L.on('peers', () => { renderPill(); if (ST.page === 'link') renderPage(); });
-  function hosts() { return L.peerList().filter((p) => p.kind === 'host'); }
-  function renderPill() {
-    const h = hosts(), pill = $('#linkPill');
-    pill.textContent = h.length ? `● ${h[0].name.toUpperCase()} · K${ST.link.ch}` : `● ALLEIN · K${ST.link.ch}`;
-    pill.classList.toggle('on', h.length > 0);
-  }
-  function flashLink() { const p = $('#linkPill'); p.classList.remove('flash'); void p.offsetWidth; p.classList.add('flash'); }
-  function renderLink() {
-    const c = card('BUMBUM LINK');
-    const p = document.createElement('p'); p.className = 'hint';
-    p.textContent = 'Über BUMBUM Link empfängt dieser Synth Noten und Takt von einer Host-App (z. B. BUMBUM oder später dem zentralen Schaltpult). Wähle den Kanal, auf dem er hören soll – mehrere Synths auf verschiedenen Kanälen sind möglich.';
-    c.appendChild(p);
-    const r1 = row(c, 'top'); const l1 = document.createElement('span'); l1.className = 'lbl mono'; l1.textContent = 'KANAL'; r1.appendChild(l1);
-    seg(r1, [1, 2, 3, 4, 5, 6, 7, 8].map((k) => [k, String(k)]), () => ST.link.ch, (v) => { ST.link.ch = v; L.setInfo({ ch: v }); renderPill(); save(); });
-    const r2 = row(c, 'top'); const l2 = document.createElement('span'); l2.className = 'lbl mono'; l2.textContent = 'TAKT'; r2.appendChild(l2);
-    seg(r2, [['int', 'INTERN'], ['ext', 'VOM HOST']], () => ST.link.clock, (v) => { ST.link.clock = v; save(); });
-    const list = document.createElement('div'); list.className = 'peers';
-    const ps = L.peerList();
-    if (!ps.length) { const e = document.createElement('div'); e.className = 'peer none'; e.textContent = 'Keine verbundenen Apps gefunden. Öffne BUMBUM in einem anderen Tab derselben Seite oder öffne diesen Synth aus BUMBUM heraus (🔌 Module).'; list.appendChild(e); }
-    ps.forEach((pp) => {
-      const e = document.createElement('div'); e.className = 'peer';
-      const b = document.createElement('b'); b.textContent = pp.name;
-      const s = document.createElement('span'); s.className = 'mono'; s.textContent = `${pp.kind.toUpperCase()}${pp.info && pp.info.ch ? ' · KANAL ' + pp.info.ch : ''}`;
-      e.append(b, s); list.appendChild(e);
-    });
-    c.appendChild(list);
-    const t = document.createElement('button'); t.className = 'tgl'; t.textContent = 'TESTTON SENDEN (Kanal ' + ST.link.ch + ')';
-    t.addEventListener('click', () => { L.note(ST.link.ch, 60, 0.9, 0.3); toast('Testnote an Kanal ' + ST.link.ch + ' gesendet'); });
-    c.appendChild(t);
-  }
-
   /* ---------- Presets ---------- */
   function loadPreset(i, userP) {
     const src = userP || S.PRESETS[i];
@@ -599,7 +540,6 @@
     }
     if (src.arp) Object.assign(ST.arp, src.arp);
     E.allOff(); E.apply(ST.patch);
-    L.setInfo({ preset: ST.patch.name });
     renderHead(); renderPage(); save();
     if (E.ready && !SQ.playing) E.noteOn(ST.oct + 12, 0.85, E.now() + 0.02, 0.35);
   }
@@ -649,9 +589,8 @@
   /* ---------- Start ---------- */
   function init() {
     load();
-    L.setInfo({ ch: ST.link.ch, preset: ST.patch.name });
     if (EMBED) document.body.classList.add('embed');
-    renderHead(); renderPage(); renderPill(); buildKbd(); bindKeys(); bindMidi();
+    renderHead(); renderPage(); buildKbd(); bindKeys(); bindMidi();
     knob($('#masterKnob'), { label: 'VOL', def: 0.8, get: () => ST.patch.master, set: (v) => { ST.patch.master = v; } });
     $$('#tabs button').forEach((b) => b.addEventListener('click', () => { ST.page = b.dataset.p; renderPage(); }));
     $('#pPrev').addEventListener('click', () => loadPreset((ST.presetIdx - 1 + S.PRESETS.length) % S.PRESETS.length));
@@ -694,7 +633,6 @@
       ST.hold = !ST.hold; renderHead();
       if (!ST.hold) { holdVoices.splice(0).forEach((v) => E.noteOff(v, E.now())); if (!live.size) { AR.held = []; AR.order = []; } }
     });
-    $('#linkPill').addEventListener('click', () => { ST.page = 'link'; renderPage(); });
     window.addEventListener('resize', () => { buildKbd(); drawEnvs(); });
     $('#startBtn').addEventListener('click', () => {
       E.unlock(); E.init(); E.setBpm(ST.bpm); E.apply(ST.patch);
@@ -702,9 +640,8 @@
       E.noteOn(ST.oct + 12, 0.8, E.now() + 0.03, 0.25);
     });
     document.addEventListener('pointerdown', () => { if (E.ctx && E.ctx.state !== 'running') E.unlock(); }, true);
-    if (EMBED) $('#startBtn').textContent = 'Synth aktivieren (Kanal ' + ST.link.ch + ')';
     requestAnimationFrame(frame);
   }
-  window.BB1 = { E, ST, L, loadPreset, seqStart, seqStop, press, releaseKey };
+  window.BB1 = { E, ST, loadPreset, seqStart, seqStop, press, releaseKey };
   document.addEventListener('DOMContentLoaded', init);
 })();

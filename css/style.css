@@ -697,23 +697,3 @@ body.studio .knobs { border-bottom-color: #2c2c29; }
   .sc-actions .ed-flex { display: none; }
 }
 
-/* ---------- MODULE ---------- */
-.panel.md { height: calc(100vh - 32px); }
-.md-status { font-size: 11px; color: var(--sp-mut); margin-left: 8px; }
-.md-peers { display: flex; gap: 6px; flex-wrap: wrap; }
-.md-peer { font-size: 10px; border: 1px solid #3c6152; color: #8fd4b2; border-radius: 999px; padding: 4px 8px; }
-.md-routing-wrap summary { font-size: 11px; color: var(--sp-mut); cursor: pointer; padding: 4px 0; }
-.md-routing { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding-top: 6px; }
-.md-route { display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--sp-line); border-radius: 8px; padding: 6px; }
-.md-rn { font-size: 11px; font-weight: 700; border-left: 3px solid var(--c); padding-left: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--sp-txt); }
-.md-route select { width: 100%; font-size: 12px; padding: 5px; }
-.md-x { opacity: .6; }
-.md-frames { flex: 1; min-height: 0; position: relative; border: 1px solid var(--sp-line); border-radius: 10px; overflow: hidden; background: #151514; }
-.md-frame { width: 100%; height: 100%; border: 0; display: block; }
-.md-frame[hidden] { display: block !important; position: absolute; left: -10000px; top: 0; width: 100%; height: 100%; }
-.md-empty { color: var(--sp-mut); padding: 24px; text-align: center; line-height: 1.5; }
-@media (max-width: 760px) {
-  .panel.md { height: 100vh; height: 100dvh; }
-  .md-routing { grid-template-columns: repeat(2, 1fr); }
-  .md-frames { min-height: 55vh; }
-}

@@ -649,7 +649,6 @@ registerProcessor('bb-crusher',BBCrusher);`;
     if (!A.ready) return null;
     const P = BB.project.parts[i];
     A.lastTrig[i] = t;
-    if (P.out && BB.Modules) return BB.Modules.note(i, P.out, t, midi, vel, dur);
     const hooks = (e) => {}; hooks.part = i;
     return V.trigger(A.ctx, A.parts[i].input, P, t, midi, vel, dur, { noise: A.noise, hat: A.hat }, A.samples[i], hooks);
   };
