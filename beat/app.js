@@ -2,7 +2,7 @@
 /* BUMBUM Beat – Oberfläche: Sequencer (16/32/64 Steps, Spuren hinzufügen), Sound-Bibliothek,
    gespeicherte Beats, Launchpad (Pads live starten, Tempo/Länge pro Pad, MIDI) und Export. */
 (function () {
-  const B = window.BEAT, A = B.audio;
+  const B = window.BEAT, A = B.audio, SY = B.synth;
   const $ = (q, r) => (r || document).querySelector(q);
   const $$ = (q, r) => Array.from((r || document).querySelectorAll(q));
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -19,7 +19,7 @@
   /* ---------- Zustand ---------- */
   const fixBeat = (b) => {
     b.len = [16, 32, 64].includes(b.len) ? b.len : 16; b.swing = b.swing || 0; b.name = b.name || 'MEIN BEAT';
-    b.rows = (b.rows || []).slice(0, MAX_ROWS).map((r) => ({ snd: r.snd, vol: r.vol == null ? 0.8 : r.vol, tune: r.tune || 0, mute: !!r.mute,
+    b.rows = (b.rows || []).slice(0, MAX_ROWS).map((r) => (r.syn ? SY.fixRow(r, b.len) : { snd: r.snd, vol: r.vol == null ? 0.8 : r.vol, tune: r.tune || 0, mute: !!r.mute,
       steps: Array.from({ length: b.len }, (_, k) => !!(r.steps || [])[k % Math.max(1, (r.steps || []).length)] && (r.steps || []).length > 0) }));
     if (!b.rows.length) b.rows.push(newRow('k-house', b.len));
     b.solo = null;
@@ -73,10 +73,10 @@
     seq.innerHTML = '';
     const head = el('div', 'row head'); head.append(el('span', 'lab'), cells(null, off)); seq.appendChild(head);
     ST.rows.forEach((r, i) => {
-      const row = el('div', 'row' + (r.mute ? ' muted' : '') + (ST.solo != null && ST.solo !== i ? ' dim' : ''));
+      const row = el('div', 'row' + (r.syn ? ' syn' : '') + (r.mute ? ' muted' : '') + (ST.solo != null && ST.solo !== i ? ' dim' : ''));
       const lab = el('button', 'lab' + (r.steps.some(Boolean) ? ' on' : '') + (r.mute ? ' muted' : ''));
-      lab.textContent = B.catLabel(r.snd);
-      lab.appendChild(el('small', null, B.sound(r.snd).name));
+      lab.textContent = r.syn ? SY.label(r) : B.catLabel(r.snd);
+      lab.appendChild(el('small', null, r.syn ? r.syn.p : B.sound(r.snd).name));
       lab.addEventListener('click', () => openSheet(i));
       row.append(lab, cells(i, off)); seq.appendChild(row);
     });
@@ -107,7 +107,7 @@
         const s = off + g * 4 + k, c = el(rowIdx == null ? 'div' : 'button', 'c'); c.dataset.s = s;
         if (rowIdx == null) { if (k === 0) c.textContent = s + 1; } else {
           c.dataset.r = rowIdx; c.tabIndex = -1; c.setAttribute('aria-label', `Spur ${rowIdx + 1}, Schritt ${s + 1}`);
-          if (ST.rows[rowIdx].steps[s]) c.classList.add('on');
+          paintCell(c, ST.rows[rowIdx], s);
         }
         grp.appendChild(c);
       }
@@ -115,10 +115,25 @@
     }
     return wrap;
   }
+  // Zelle einer Spur zeichnen (Synth: Notenname, gehaltene Noten als Balken)
+  function tieAt(r, s) {
+    for (let k = 1; k <= 64 && s - k >= 0; k++) { const p = r.steps[s - k]; if (p) return p.g > k + 0.05 && p.g >= 1.5; }
+    return false;
+  }
+  function paintCell(c, r, s) {
+    if (!r.syn) { c.classList.toggle('on', !!r.steps[s]); return; }
+    const st = r.steps[s];
+    c.classList.toggle('on', !!st); c.classList.toggle('sn', !!st);
+    c.classList.toggle('tie', !st && tieAt(r, s));
+    c.textContent = st ? SY.stepLabel(st) : '';
+  }
+  function repaintRow(ri) { $$(`.c[data-r="${ri}"]`, seq).forEach((c) => paintCell(c, ST.rows[ri], +c.dataset.s)); }
   function paintPh() {
     $$('.c.ph', seq).forEach((c) => c.classList.remove('ph'));
     if (UI.ph >= 0) $$(`.c[data-s="${UI.ph}"]`, seq).forEach((c) => c.classList.add('ph'));
     $$('#pages button').forEach((b, p) => b.classList.toggle('ph', UI.ph >= 0 && Math.floor(UI.ph / 16) === p));
+    const roll = $('#roll');
+    if (roll && !$('#synSheet').hidden) { $$('.n.ph', roll).forEach((c) => c.classList.remove('ph')); if (UI.ph >= 0) $$(`.n[data-s="${UI.ph}"]`, roll).forEach((c) => c.classList.add('ph')); }
   }
 
   let paint = null;
@@ -127,13 +142,22 @@
     A.unlock();
     e.preventDefault(); seq.setPointerCapture(e.pointerId);
     const r = +c.dataset.r, s = +c.dataset.s, v = !ST.rows[r].steps[s];
-    paint = { r, v }; setStep(r, s, v, c);
+    paint = { r, v, s0: s, syn: !!ST.rows[r].syn }; setStep(r, s, v, c);
     if (v && !A.clip('seq')) A.preview(ST.rows[r]);
+    if (ST.rows[r].syn) repaintRow(r);
   });
   seq.addEventListener('pointermove', (e) => {
     if (!paint) return;
     const t = document.elementFromPoint(e.clientX, e.clientY), c = t && t.closest && t.closest('.c[data-r]');
-    if (c && +c.dataset.r === paint.r) setStep(paint.r, +c.dataset.s, paint.v, c);
+    if (!c || +c.dataset.r !== paint.r) return;
+    const s = +c.dataset.s;
+    if (paint.syn && paint.v) { // Synth: Wischen verbindet zu einem langen Ton
+      const row = ST.rows[paint.r], st = row.steps[paint.s0]; if (!st || s < paint.s0) return;
+      const g = s - paint.s0 + 1; if (g === st.g) return;
+      st.g = g; for (let k = paint.s0 + 1; k < paint.s0 + g; k++) row.steps[k] = null;
+      repaintRow(paint.r); return;
+    }
+    setStep(paint.r, s, paint.v, c); if (paint.syn) repaintRow(paint.r);
   });
   const endPaint = () => {
     if (!paint) return;
@@ -141,11 +165,19 @@
     paint = null; saveCur();
   };
   seq.addEventListener('pointerup', endPaint); seq.addEventListener('pointercancel', endPaint);
-  function setStep(r, s, v, c) { if (ST.rows[r].steps[s] === v) return; ST.rows[r].steps[s] = v; c.classList.toggle('on', v); }
+  function setStep(r, s, v, c) {
+    const row = ST.rows[r];
+    if (row.syn) {
+      if (!!row.steps[s] === v) return;
+      if (v) row.syn.last.forEach((n) => cutAt(row, s, n));
+      row.steps[s] = v ? { n: row.syn.last.slice(), g: 1, v: 0.85, s: false } : null;
+    } else { if (row.steps[s] === v) return; row.steps[s] = v; }
+    paintCell(c, row, s);
+  }
 
   function setLen(n) {
     const old = ST.len; if (n === old) return;
-    ST.rows.forEach((r) => { r.steps = Array.from({ length: n }, (_, k) => (k < old ? r.steps[k] : r.steps[k % old])); });
+    ST.rows.forEach((r) => { r.steps = Array.from({ length: n }, (_, k) => (k < old ? r.steps[k] : r.syn ? SY.cloneStep(r.steps[k % old]) : r.steps[k % old])); });
     ST.len = n; if (n > old) toast(`Auf ${n} Schritte verlängert – Muster wurde kopiert`);
     render(); saveCur();
   }
@@ -161,14 +193,76 @@
     A.launch('seq', ST, { q: 'bar', live: true });
     updPlay();
   }
-  const updPlay = () => $('#playBtn').classList.toggle('on', !!A.clip('seq') && A.clip('seq').stopG === Infinity);
+  const updPlay = () => { const on = !!A.clip('seq') && A.clip('seq').stopG === Infinity; $('#playBtn').classList.toggle('on', on); $('#fabPlay').classList.toggle('on', on); };
   $('#playBtn').addEventListener('click', playSeq);
-  $('#clearBtn').addEventListener('click', () => { ST.rows.forEach((r) => r.steps.fill(false)); ST.tip = 'Tippe in die Felder, um Schläge zu setzen'; render(); saveCur(); });
+  $('#fabPlay').addEventListener('click', playSeq);
+  // schwebender Play-Knopf, sobald der große oben aus dem Bild gescrollt ist
+  UI.playSeen = true;
+  const updFab = () => { $('#fabPlay').hidden = UI.playSeen || UI.view !== 'vSeq'; };
+  if (window.IntersectionObserver) new IntersectionObserver((es) => { UI.playSeen = es[0].isIntersecting; updFab(); }).observe($('#playBtn'));
+
+  /* ---------- Farben (Themes) ---------- */
+  const THEMES = [
+    { id: 'lime', name: 'NACHT · LIME', bg: '#0b0b0b', acc: '#e9f03a', syn: '#9d7bff' },
+    { id: 'neon', name: 'NACHT · NEON', bg: '#08090a', acc: '#39ff14', syn: '#b06bff' },
+    { id: 'lila', name: 'NACHT · LILA', bg: '#0c0a12', acc: '#b47bff', syn: '#4fe3ff' },
+    { id: 'grau-neon', name: 'HELLGRAU · NEON', bg: '#d7d7d3', acc: '#19d400', syn: '#7c3aed' },
+    { id: 'grau-lila', name: 'HELLGRAU · LILA', bg: '#d9d8de', acc: '#7c3aed', syn: '#0aa5c9' },
+    { id: 'weiss', name: 'WEISS · SCHWARZ', bg: '#f3f3f1', acc: '#111111', syn: '#ff4fa3' },
+  ];
+  const hex = (h) => { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map((x) => x + x).join(''); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)); };
+  const toHex = (a) => '#' + a.map((v) => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('');
+  const mix = (a, b, t) => { const x = hex(a), y = hex(b); return toHex(x.map((v, i) => v + (y[i] - v) * t)); };
+  const lum = (h) => { const [r, g, b] = hex(h).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  let THEME = store.get('bbbeat-theme', { id: 'lime' });
+  function themeColors(t) { if (t.id === 'custom') return t; return Object.assign({}, THEMES.find((x) => x.id === t.id) || THEMES[0]); }
+  function applyTheme(t) {
+    const c = themeColors(t), light = lum(c.bg) > 0.35, W = '#ffffff', K = '#000000', st = document.documentElement.style;
+    const v = light ? {
+      '--cell': mix(c.bg, K, 0.1), '--cell-ph': mix(c.bg, K, 0.2), '--line': mix(c.bg, K, 0.17), '--el': mix(c.bg, K, 0.07), '--el2': mix(c.bg, K, 0.04), '--el3': mix(c.bg, K, 0.13),
+      '--sheet': mix(c.bg, W, 0.45), '--card': mix(c.bg, W, 0.3), '--txt': '#121212', '--mut': '#5c5c58', '--syn-t': mix(c.syn, K, 0.25),
+    } : {
+      '--cell': mix(c.bg, W, 0.14), '--cell-ph': mix(c.bg, W, 0.23), '--line': mix(c.bg, W, 0.16), '--el': mix(c.bg, W, 0.1), '--el2': mix(c.bg, W, 0.05), '--el3': mix(c.bg, W, 0.15),
+      '--sheet': mix(c.bg, W, 0.06), '--card': mix(c.bg, W, 0.05), '--txt': '#f4f4f2', '--mut': '#7d7d7a', '--syn-t': mix(c.syn, W, 0.35),
+    };
+    Object.assign(v, { '--bg': c.bg, '--acc': c.acc, '--syn': c.syn, '--on-acc': lum(c.acc) > 0.4 ? '#0b0b0b' : '#ffffff',
+      '--acc-d': mix(c.acc, c.bg, 0.6), '--acc-l': mix(c.acc, W, 0.4), '--syn-d': mix(c.syn, c.bg, 0.62), '--syn-d2': mix(c.syn, c.bg, 0.3) });
+    Object.entries(v).forEach(([k, x]) => st.setProperty(k, x));
+    st.colorScheme = light ? 'light' : 'dark';
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = c.bg;
+    UI.theme = c;
+  }
+  applyTheme(THEME);
+  function renderThemes() {
+    const box = $('#swatches'); box.innerHTML = '';
+    THEMES.forEach((t) => {
+      const b = el('button', 'sw' + (THEME.id === t.id ? ' on' : ''));
+      b.style.background = t.bg; b.style.color = t.acc; b.style.borderColor = mix(t.bg, lum(t.bg) > 0.35 ? '#000000' : '#ffffff', 0.18);
+      b.appendChild(el('span', null, t.name));
+      const d = el('span', 'dots'); [t.acc, t.syn].forEach((x) => { const i = el('i'); i.style.background = x; d.appendChild(i); }); b.appendChild(d);
+      b.addEventListener('click', () => { THEME = { id: t.id }; store.set('bbbeat-theme', THEME); applyTheme(THEME); renderThemes(); });
+      box.appendChild(b);
+    });
+    const c = UI.theme; $('#cBg').value = c.bg; $('#cAcc').value = c.acc; $('#cSyn').value = c.syn;
+  }
+  ['#cBg', '#cAcc', '#cSyn'].forEach((q) => $(q).addEventListener('input', () => {
+    THEME = { id: 'custom', bg: $('#cBg').value, acc: $('#cAcc').value, syn: $('#cSyn').value };
+    store.set('bbbeat-theme', THEME); applyTheme(THEME); $$('#swatches .sw').forEach((b) => b.classList.remove('on'));
+  }));
+  $('#themeBtn').addEventListener('click', () => { renderThemes(); $('#themeSheet').hidden = false; });
+  $('#clearBtn').addEventListener('click', () => { ST.rows.forEach((r) => r.steps.fill(r.syn ? null : false)); ST.tip = 'Tippe in die Felder, um Schläge zu setzen'; render(); saveCur(); });
 
   const SUGGEST = ['kick', 'clap', 'hat', 'ohat', 'bass', 'perc', 'stab', 'vox', 'snare', 'cym', 'fx', 'rumble'];
-  $('#addRow').addEventListener('click', () => {
+  $('#addSyn').addEventListener('click', () => {
     if (ST.rows.length >= MAX_ROWS) return;
-    const used = new Set(ST.rows.map((r) => B.sound(r.snd).cat));
+    A.unlock();
+    const hasBass = ST.rows.some((r) => r.syn && SY.catOf(r.syn.p) === 'Bass');
+    ST.rows.push(SY.newRow(ST.len, hasBass ? 'Dub Chord' : 'Fat Moog Bass')); render(); saveCur();
+    openSyn(ST.rows.length - 1, 'muster');
+  });
+  $('#addDrum').addEventListener('click', () => {
+    if (ST.rows.length >= MAX_ROWS) return;
+    const used = new Set(ST.rows.filter((r) => !r.syn).map((r) => B.sound(r.snd).cat));
     const cat = SUGGEST.find((c) => !used.has(c)) || 'perc';
     const snd = B.SOUNDS.find((s) => s.cat === cat && (UI.style === 'all' || s.styles.includes(UI.style))) || B.SOUNDS.find((s) => s.cat === cat);
     ST.rows.push(newRow(snd.id, ST.len)); render(); saveCur();
@@ -178,11 +272,12 @@
   /* ---------- Sound-Auswahl ---------- */
   function openSheet(i) {
     A.unlock();
+    if (ST.rows[i].syn) { openSyn(i); return; }
     UI.edit = i; UI.cat = B.sound(ST.rows[i].snd).cat;
     $('#sheet').hidden = false; renderSheet();
   }
   function renderSheet() {
-    const r = ST.rows[UI.edit]; if (!r) { $('#sheet').hidden = true; return; }
+    const r = ST.rows[UI.edit]; if (!r || r.syn) { $('#sheet').hidden = true; return; }
     const cur = B.sound(r.snd);
     $('#sheetKick').textContent = `SPUR ${UI.edit + 1} · JETZT: ${cur.name.toUpperCase()}`;
     const sty = $('#styles'); sty.innerHTML = '';
@@ -232,6 +327,284 @@
 
   $$('.sheet').forEach((sh) => sh.addEventListener('click', (e) => { if (e.target === sh || e.target.closest('[data-close]')) sh.hidden = true; }));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $$('.sheet').forEach((s) => { s.hidden = true; }); });
+
+  /* ---------- Synth-Spur: Library · Muster · Noten (Klavierrolle) · Sound (Kurven & Effekte) ---------- */
+  const SU = { tab: 'muster', cat: 'Bass', ph: 'bass', item: -1, oct: 0, page: 0, env: 'amp' };
+  const PH_FOR = { Bass: 'bass', 'Dark Techno': 'bass', Pad: 'pad', Keys: 'chord', Brass: 'chord', Pluck: 'arp', Sequenz: 'arp', Lead: 'hook', FX: 'hook' };
+  const synRow = () => ST.rows[UI.edit];
+  function openSyn(i, tab) {
+    A.unlock();
+    UI.edit = i; const r = ST.rows[i];
+    SU.cat = SY.catOf(r.syn.p); SU.page = UI.page; SU.item = -1;
+    if (tab) SU.tab = tab;
+    SU.ph = PH_FOR[SU.cat] || 'bass';
+    $('#synSheet').hidden = false; renderSyn();
+  }
+  function renderSyn() {
+    const r = synRow(); if (!r || !r.syn) { $('#synSheet').hidden = true; return; }
+    $('#synKick').textContent = `SPUR ${UI.edit + 1} · ${r.syn.p.toUpperCase()} · TON ${SY.noteName(r.syn.root)}`;
+    $('#synTitle').textContent = SY.label(r);
+    $$('#synTabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === SU.tab));
+    ['klang', 'muster', 'noten', 'sound'].forEach((t) => { $('#syn' + t[0].toUpperCase() + t.slice(1)).hidden = SU.tab !== t; });
+    if (SU.tab === 'klang') renderSynKlang(r); else if (SU.tab === 'muster') renderSynMuster(r); else if (SU.tab === 'noten') renderRoll(r); else renderSound(r);
+    $('#synVol').value = r.vol;
+    $('#synMute').classList.toggle('on', r.mute); $('#synMute').textContent = r.mute ? 'STUMM ✓' : 'STUMM';
+    $('#synSolo').classList.toggle('on', ST.solo === UI.edit); $('#synSolo').textContent = ST.solo === UI.edit ? 'SOLO ✓' : 'SOLO';
+    $('#synDel').textContent = 'SPUR LÖSCHEN'; $('#synDel').dataset.sure = ''; $('#synDel').disabled = ST.rows.length <= 1;
+  }
+  $$('#synTabs button').forEach((b) => b.addEventListener('click', () => { SU.tab = b.dataset.tab; renderSyn(); }));
+  const firstNotes = (r) => { const st = r.steps.find(Boolean); return st ? st.n : r.syn.last; };
+  const synPreview = (r, notes, len) => { if (!A.clip('seq')) A.preview(r, notes || firstNotes(r), len); };
+  const touchSeq = (r) => { saveCur(); repaintRow(UI.edit); const lab = $$('.row:not(.head) .lab', seq)[UI.edit]; if (lab) lab.classList.toggle('on', r.steps.some(Boolean)); };
+
+  /* Library + Ausgangston */
+  const WHITE = [0, 2, 4, 5, 7, 9, 11], BLACK = [[1, 0], [3, 1], [6, 3], [8, 4], [10, 5]];
+  function setRoot(r, n) {
+    n = clamp(n, 24, 96); const d = n - r.syn.root; if (!d) return;
+    r.steps.forEach((st) => { if (st) st.n = st.n.map((x) => clamp(x + d, 12, 108)); }); // Melodie wandert mit
+    r.syn.last = r.syn.last.map((x) => x + d); r.syn.root = n;
+    touchSeq(r); renderSyn(); synPreview(r, [n], 0.4);
+  }
+  function renderSynKlang(r) {
+    $('#rootName').textContent = SY.noteName(r.syn.root);
+    const keys = $('#rootKeys'); keys.innerHTML = '';
+    const base = r.syn.root - (((r.syn.root % 12) + 12) % 12), pc = ((r.syn.root % 12) + 12) % 12;
+    WHITE.forEach((w) => { const b = el('button', 'w' + (w === pc ? ' on' : ''), SY.NN[w]); b.addEventListener('click', () => setRoot(r, base + w)); keys.appendChild(b); });
+    BLACK.forEach(([k, after]) => { const b = el('button', 'b' + (k === pc ? ' on' : ''), SY.NN[k]); b.style.left = `calc(${(after + 1) * (100 / 7)}% - 5%)`; b.addEventListener('click', () => setRoot(r, base + k)); keys.appendChild(b); });
+    const cats = $('#synCats'); cats.innerHTML = '';
+    SY.CATS.forEach((c) => { const b = el('button', c.id === SU.cat ? 'on' : '', c.label); b.addEventListener('click', () => { SU.cat = c.id; renderSyn(); }); cats.appendChild(b); });
+    const list = $('#synList'); list.innerHTML = '';
+    SY.PRESETS.filter((p) => p.cat === SU.cat).forEach((p) => {
+      const b = el('button', 'snd' + (p.name === r.syn.p ? ' on' : ''));
+      const l = el('span', null, p.name); l.appendChild(el('span', 'sub', p.name === r.syn.p ? 'aktiv auf dieser Spur' : 'BB-1 Synth · ' + p.cat));
+      b.append(l, el('small', null, 'SYNTH'));
+      b.addEventListener('click', () => {
+        const empty = !r.steps.some(Boolean);
+        r.syn.p = p.name; r.syn.rev = null; r.syn.dly = null; r.syn.cut = 0; r.syn.mod = {};
+        if (empty) { r.syn.root = SY.homeNote(p.name); r.syn.last = [r.syn.root]; }
+        saveCur(); render(); renderSyn(); synPreview(r);
+      });
+      list.appendChild(b);
+    });
+  }
+  $('#rootUp').addEventListener('click', () => { const r = synRow(); setRoot(r, r.syn.root + 12); });
+  $('#rootDown').addEventListener('click', () => { const r = synRow(); setRoot(r, r.syn.root - 12); });
+
+  /* Muster */
+  function fillProgs(sel) { if (!sel.options.length) SY.PROGS.forEach((p, i) => sel.appendChild(new Option(p.tag + ' · ' + p.name, i))); }
+  function renderSynMuster(r) {
+    const cats = $('#phCats'); cats.innerHTML = '';
+    SY.PHRASE_CATS.forEach((c) => { const b = el('button', c.id === SU.ph ? 'on' : '', c.label); b.addEventListener('click', () => { SU.ph = c.id; SU.item = -1; renderSyn(); }); cats.appendChild(b); });
+    fillProgs($('#phProg')); $('#phProg').value = r.syn.prog; $('#phOct').value = SU.oct;
+    const cat = SY.PHRASE_CATS.find((c) => c.id === SU.ph), list = $('#phList'); list.innerHTML = '';
+    cat.items.forEach((it, i) => {
+      const b = el('button', 'snd' + (i === SU.item ? ' on' : ''));
+      const l = el('span', null, it.name); l.appendChild(el('span', 'sub', it.tag + (it.sound ? ' · Klang: ' + it.sound : '')));
+      b.append(l, el('small', null, i === SU.item ? 'AKTIV' : 'SETZEN'));
+      b.addEventListener('click', () => applyPhrase(i));
+      list.appendChild(b);
+    });
+    const chords = SY.PROGS[r.syn.prog].ch.length, mode = SY.PROGS[r.syn.prog].mode === 'major' ? 'Dur' : 'Moll';
+    $('#phHint').textContent = `Tonart: ${SY.NN[((r.syn.root % 12) + 12) % 12]}-${mode} (vom Ausgangston). ` + (chords > 1 && ST.len < chords * 16
+      ? `Die Folge hat ${chords} Akkorde (je 1 Takt) – mit ${chords * 16 > 32 ? 64 : 32} Steps läuft sie ganz durch.`
+      : 'Ein Muster ersetzt die Noten dieser Spur – danach unter NOTEN frei ändern.');
+  }
+  function applyPhrase(i) {
+    const r = synRow(), oldRoot = r.syn.root;
+    const g = SY.generate(SU.ph, i, r.syn.prog, ((r.syn.root % 12) + 12) % 12, ST.len, SU.oct);
+    r.steps = g.steps; SU.item = i;
+    if ($('#phSound').checked && g.sound && SY.PRESETS.some((p) => p.name === g.sound)) { r.syn.p = g.sound; r.syn.rev = null; r.syn.dly = null; r.syn.cut = 0; r.syn.mod = {}; }
+    // Ausgangston in die Mitte des Musters legen (gleiche Tonart)
+    const ns = []; r.steps.forEach((st) => { if (st) ns.push(...st.n); });
+    if (ns.length) { const mid = Math.round((Math.min(...ns) + Math.max(...ns)) / 2), pc = ((oldRoot % 12) + 12) % 12; let rt = mid - ((mid - pc + 120) % 12); if (mid - rt > 6) rt += 12; r.syn.root = rt; }
+    const st = r.steps.find(Boolean); if (st) r.syn.last = st.n.slice();
+    saveCur(); render(); renderSyn();
+    if (!A.clip('seq')) A.preview(r, firstNotes(r), 0.5);
+  }
+  $('#phProg').addEventListener('change', (e) => { synRow().syn.prog = +e.target.value; saveCur(); if (SU.item >= 0) applyPhrase(SU.item); else renderSyn(); });
+  $('#phOct').addEventListener('change', (e) => { SU.oct = +e.target.value; if (SU.item >= 0) applyPhrase(SU.item); });
+
+  /* Noten: Klavierrolle, Ausgangston ± 1 Oktave, Wischen = langer Ton, Akkord-Highlights */
+  // Note n, die Schritt s klingen lässt: { s: Start, st } (Start selbst oder gehalten)
+  function ownerOf(r, s, n) {
+    for (let j = 0; j <= 64 && s - j >= 0; j++) { const p = r.steps[s - j]; if (p && p.n.includes(n)) return j === 0 || p.g > j + 0.05 ? { s: s - j, st: p } : null; }
+    return null;
+  }
+  // vorherige gleiche Note, die in Schritt s hineinklingt, dort enden lassen
+  function cutAt(r, s, n) { const o = ownerOf(r, s, n); if (o && o.s < s) o.st.g = s - o.s; }
+  function renderRoll(r) {
+    SU.page = clamp(SU.page, 0, pages() - 1);
+    const pg = $('#rollPages'); pg.innerHTML = ''; pg.hidden = ST.len <= 16;
+    for (let p = 0; p < pages(); p++) { const b = el('button', p === SU.page ? 'on' : '', `${p * 16 + 1}–${p * 16 + 16}`); b.addEventListener('click', () => { SU.page = p; renderRoll(r); }); pg.appendChild(b); }
+    fillProgs($('#rollProg')); $('#rollProg').value = r.syn.prog;
+    const ch = SY.chordForBar(r, SU.page), all = SY.progChords(r), scale = SY.scalePcs(r);
+    const chips = $('#chordChips'); chips.innerHTML = ''; chips.appendChild(el('span', 'mini', `VORSCHLAG TAKT ${SU.page + 1}:`));
+    const seen = new Set();
+    all.forEach((c) => {
+      if (seen.has(c.name)) return; seen.add(c.name);
+      const b = el('button', c.name === ch.name ? 'sug' : '', c.name);
+      b.title = 'Akkord auf Schritt ' + (SU.page * 16 + 1) + ' setzen';
+      b.addEventListener('click', () => { // Akkord auf den ersten Schritt dieses Takts, 4 Schritte lang
+        const s = SU.page * 16, notes = SY.voiceChord(r, c);
+        notes.forEach((n) => cutAt(r, s, n));
+        r.steps[s] = { n: notes, g: 4, v: 0.85, s: false }; r.syn.last = notes.slice();
+        synPreview(r, notes, 0.6); renderRoll(r); touchSeq(r);
+      });
+      chips.appendChild(b);
+    });
+    const roll = $('#roll'); roll.innerHTML = '';
+    const off = SU.page * 16, lo = r.syn.root - 12, hi = r.syn.root + 12;
+    for (let n = hi; n >= lo; n--) {
+      const pc = ((n % 12) + 12) % 12, bl = SY.isBlack(n), inCh = ch.pcs.has(pc);
+      roll.appendChild(el('div', 'k' + (bl ? ' bl' : '') + (n === r.syn.root ? ' root' : inCh ? ' ch' : ''), SY.noteName(n)));
+      for (let k = 0; k < 16; k++) {
+        const s = off + k, c = el('button', 'n' + (inCh ? ' ch' : scale.has(pc) ? ' sc' : '') + (k % 4 === 0 ? ' beat' : ''));
+        c.dataset.s = s; c.dataset.n = n; c.tabIndex = -1; c.setAttribute('aria-label', `${SY.noteName(n)}, Schritt ${s + 1}`);
+        const o = ownerOf(r, s, n);
+        if (o) c.classList.add(o.s === s ? 'on' : 'tie');
+        roll.appendChild(c);
+      }
+    }
+    paintPh();
+  }
+  $('#rollProg').addEventListener('change', (e) => { const r = synRow(); r.syn.prog = +e.target.value; saveCur(); renderRoll(r); });
+  let rd = null; // laufende Geste in der Klavierrolle
+  const rollCell = (e) => { const t = document.elementFromPoint(e.clientX, e.clientY); return t && t.closest ? t.closest('#roll .n') : null; };
+  $('#roll').addEventListener('pointerdown', (e) => {
+    const c = e.target.closest('.n'); if (!c) return;
+    e.preventDefault(); A.unlock();
+    const r = synRow(), s = +c.dataset.s, n = +c.dataset.n, o = ownerOf(r, s, n);
+    $('#roll').setPointerCapture(e.pointerId);
+    if (o) rd = { r, n, s0: o.s, st: o.st, existed: true, moved: false };
+    else {
+      cutAt(r, s, n);
+      let st = r.steps[s];
+      if (st) { st.n.push(n); st.n.sort((a, b) => a - b); } else st = r.steps[s] = { n: [n], g: 1, v: 0.85, s: false };
+      r.syn.last = st.n.slice();
+      rd = { r, n, s0: s, st, existed: false, moved: false };
+      synPreview(r, [n], 0.25);
+      renderRoll(r);
+    }
+  });
+  $('#roll').addEventListener('pointermove', (e) => {
+    if (!rd) return;
+    const c = rollCell(e); if (!c) return;
+    const s = +c.dataset.s; if (s <= rd.s0 && !rd.moved) return;
+    const g = Math.max(1, s - rd.s0 + 1);
+    if (g !== rd.st.g || !rd.moved) {
+      rd.moved = true; rd.st.g = g;
+      // Noten gleicher Höhe, die überdeckt werden, entfernen
+      for (let k = rd.s0 + 1; k < rd.s0 + g && k < rd.r.steps.length; k++) { const q = rd.r.steps[k]; if (q && q.n.includes(rd.n)) { q.n = q.n.filter((x) => x !== rd.n); if (!q.n.length) rd.r.steps[k] = null; } }
+      renderRoll(rd.r);
+    }
+  });
+  const rollEnd = () => {
+    if (!rd) return;
+    const { r, n, s0, st, existed, moved } = rd; rd = null;
+    if (existed && !moved) { st.n = st.n.filter((x) => x !== n); if (!st.n.length) r.steps[s0] = null; renderRoll(r); }
+    else if (moved) synPreview(r, [n], Math.min(2, st.g * 15 / A.bpm));
+    touchSeq(r);
+  };
+  $('#roll').addEventListener('pointerup', rollEnd); $('#roll').addEventListener('pointercancel', rollEnd);
+
+  /* Sound: Hüllkurven zum Ziehen, Filter, Effekte */
+  const effP = (r) => SY.patchFor(r);
+  function setMod(r, path, v) { SY.setPath(r.syn.mod, path, v); saveCur(); }
+  function knob(box, r, label, path, min, max, step, fmt, after) {
+    const l = el('label'), cap = el('span'), inp = el('input');
+    inp.type = 'range'; inp.min = min; inp.max = max; inp.step = step; inp.value = SY.getPath(effP(r), path);
+    const show = () => { cap.textContent = label + ' ' + (fmt ? fmt(+inp.value) : Math.round(+inp.value * 100)); };
+    show();
+    inp.addEventListener('input', () => { setMod(r, path, +inp.value); show(); if (after) after(+inp.value); });
+    inp.addEventListener('change', () => synPreview(r, null, 0.6));
+    l.append(cap, inp); box.appendChild(l); return inp;
+  }
+  const ms = (v) => { const t = v < 1 ? Math.round(v * 1000) + ' ms' : v.toFixed(1) + ' s'; return t; };
+  function renderSound(r) {
+    $$('#envSel button').forEach((b) => b.classList.toggle('on', b.dataset.env === SU.env));
+    const ek = $('#envKnobs'); ek.innerHTML = '';
+    const base = 'env.' + SU.env + '.', redraw = () => drawEnv(r);
+    knob(ek, r, 'ATTACK', base + 'a', 0, 1, 0.01, (v) => ms(window.BBS.tA(v)), redraw);
+    knob(ek, r, 'DECAY', base + 'd', 0, 1, 0.01, (v) => ms(window.BBS.tD(v)), redraw);
+    knob(ek, r, 'SUSTAIN', base + 's', 0, 1, 0.01, (v) => Math.round(v * 100) + '%', redraw);
+    knob(ek, r, 'RELEASE', base + 'r', 0, 1, 0.01, (v) => ms(window.BBS.tD(v)), redraw);
+    knob(ek, r, 'KURVENFORM', base + 'curve', 0, 1, 0.01, (v) => (v < 0.33 ? 'weich' : v < 0.66 ? 'mittel' : 'knackig'), redraw);
+    const fk = $('#fltKnobs'); fk.innerHTML = '';
+    knob(fk, r, 'CUTOFF', 'flt.cut', 0.02, 1, 0.01, (v) => Math.round(window.BBS.fCut(v)) + ' Hz');
+    knob(fk, r, 'RESONANZ', 'flt.res', 0, 0.95, 0.01);
+    knob(fk, r, 'KURVE → FILTER', 'flt.env', 0, 1, 0.01);
+    knob(fk, r, 'DRIVE IM FILTER', 'flt.drive', 0, 1, 0.01);
+    const fx = $('#fxList'); fx.innerHTML = '';
+    const p = effP(r);
+    [['drive', 'DRIVE', [['amt', 'STÄRKE'], ['tone', 'TON']]], ['chorus', 'CHORUS', [['mix', 'MIX'], ['depth', 'TIEFE']]], ['phaser', 'PHASER', [['mix', 'MIX'], ['rate', 'TEMPO']]],
+      ['delay', 'ECHO', [['mix', 'MIX'], ['fb', 'WIEDERH.']]], ['reverb', 'HALL', [['mix', 'MIX'], ['size', 'GRÖSSE']]]].forEach(([id, name, ks]) => {
+      const row = el('div', 'fx'), on = !!p.fx[id].on, t = el('button', on ? 'on' : '', name + (on ? ' AN' : ''));
+      t.addEventListener('click', () => { setMod(r, 'fx.' + id + '.on', !effP(r).fx[id].on); renderSound(r); synPreview(r, null, 0.6); });
+      row.appendChild(t);
+      ks.forEach(([k, lab]) => knob(row, r, lab, 'fx.' + id + '.' + k, 0, k === 'fb' ? 0.9 : 1, 0.01, null, () => { if (!effP(r).fx[id].on) { setMod(r, 'fx.' + id + '.on', true); t.classList.add('on'); t.textContent = name + ' AN'; } }));
+      fx.appendChild(row);
+    });
+    requestAnimationFrame(() => drawEnv(r));
+  }
+  $$('#envSel button').forEach((b) => b.addEventListener('click', () => { SU.env = b.dataset.env; renderSound(synRow()); }));
+  $('#soundReset').addEventListener('click', () => { const r = synRow(); r.syn.mod = {}; r.syn.cut = 0; r.syn.rev = null; r.syn.dly = null; saveCur(); renderSound(r); synPreview(r, null, 0.6); });
+  // Hüllkurve: drei Punkte (Attack-Spitze, Decay/Sustain, Release-Ende)
+  const cv = $('#envCv');
+  function envGeom(r) {
+    const W = cv.clientWidth, H = cv.clientHeight, e = effP(r).env[SU.env], pad = 12, seg = (W - pad * 2) / 4;
+    const top = pad, bot = H - pad, ys = bot - (bot - top) * e.s;
+    const xA = pad + e.a * seg, xD = xA + e.d * seg, xS = xD + seg * 0.7, xR = xS + e.r * seg;
+    return { W, H, e, pad, seg, top, bot, ys, xA, xD, xS, xR };
+  }
+  function drawEnv(r) {
+    if (!cv.clientWidth) return;
+    const dpr = window.devicePixelRatio || 1, g = envGeom(r), x = cv.getContext('2d');
+    cv.width = g.W * dpr; cv.height = g.H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    x.clearRect(0, 0, g.W, g.H);
+    x.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--line'); x.lineWidth = 1;
+    for (let i = 1; i < 4; i++) { x.beginPath(); x.moveTo(g.pad + g.seg * i, g.top); x.lineTo(g.pad + g.seg * i, g.bot); x.stroke(); }
+    const c = g.e.curve || 0.5, bend = (x0, y0, x1, y1, up) => { const k = 0.15 + c * 0.7; x.quadraticCurveTo(up ? x0 + (x1 - x0) * (1 - k) : x0 + (x1 - x0) * k * 0.3, up ? y1 : y1, x1, y1); };
+    x.beginPath(); x.moveTo(g.pad, g.bot);
+    bend(g.pad, g.bot, g.xA, g.top, true); bend(g.xA, g.top, g.xD, g.ys, false);
+    x.lineTo(g.xS, g.ys); bend(g.xS, g.ys, g.xR, g.bot, false);
+    const col = SU.env === 'amp' ? UI.theme.acc : UI.theme.syn;
+    x.strokeStyle = col; x.lineWidth = 3; x.stroke();
+    x.lineTo(g.pad, g.bot); x.globalAlpha = 0.15; x.fillStyle = col; x.fill(); x.globalAlpha = 1;
+    [[g.xA, g.top], [g.xD, g.ys], [g.xR, g.bot]].forEach(([px, py]) => { x.beginPath(); x.arc(px, py, 9, 0, 7); x.fillStyle = col; x.fill(); x.lineWidth = 2; x.strokeStyle = UI.theme.bg; x.stroke(); });
+    x.fillStyle = '#777'; x.font = '700 10px system-ui'; ['A', 'D', 'S', 'R'].forEach((t, i) => x.fillText(t, g.pad + g.seg * i + 4, g.H - 2));
+    const B2 = window.BBS;
+    $('#envInfo').textContent = `${SU.env === 'amp' ? 'LAUTSTÄRKE' : 'FILTER'} · Attack ${ms(B2.tA(g.e.a))} · Decay ${ms(B2.tD(g.e.d))} · Sustain ${Math.round(g.e.s * 100)}% · Release ${ms(B2.tD(g.e.r))} – Punkte ziehen`;
+  }
+  let ed = null;
+  cv.addEventListener('pointerdown', (e) => {
+    const r = synRow(), g = envGeom(r), rc = cv.getBoundingClientRect(), px = e.clientX - rc.left, py = e.clientY - rc.top;
+    const hs = [['a', g.xA, g.top], ['ds', g.xD, g.ys], ['r', g.xR, g.bot]].map(([k, hx, hy]) => [k, Math.hypot(px - hx, py - hy)]).sort((a, b) => a[1] - b[1]);
+    if (hs[0][1] > 44) return;
+    e.preventDefault(); cv.setPointerCapture(e.pointerId); ed = { k: hs[0][0], r };
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (!ed) return;
+    const r = ed.r, g = envGeom(r), rc = cv.getBoundingClientRect(), px = e.clientX - rc.left, py = e.clientY - rc.top, b = 'env.' + SU.env + '.';
+    const v01 = (v) => clamp(Math.round(v * 100) / 100, 0, 1);
+    if (ed.k === 'a') setMod(r, b + 'a', v01((px - g.pad) / g.seg));
+    else if (ed.k === 'ds') { setMod(r, b + 'd', v01((px - g.xA) / g.seg)); setMod(r, b + 's', v01((g.bot - py) / (g.bot - g.top))); }
+    else setMod(r, b + 'r', v01((px - g.xS) / g.seg));
+    drawEnv(r);
+  });
+  const edEnd = () => { if (!ed) return; const r = ed.r; ed = null; renderSound(r); synPreview(r, null, 0.6); };
+  cv.addEventListener('pointerup', edEnd); cv.addEventListener('pointercancel', edEnd);
+
+  $('#synVol').addEventListener('input', (e) => { synRow().vol = +e.target.value; saveCur(); });
+  $('#synVol').addEventListener('change', () => synPreview(synRow()));
+  $('#synMute').addEventListener('click', () => { const r = synRow(); r.mute = !r.mute; saveCur(); render(); renderSyn(); });
+  $('#synSolo').addEventListener('click', () => { ST.solo = ST.solo === UI.edit ? null : UI.edit; render(); renderSyn(); });
+  $('#synClear').addEventListener('click', () => { const r = synRow(); r.steps.fill(null); SU.item = -1; saveCur(); render(); renderSyn(); });
+  $('#synDel').addEventListener('click', (e) => {
+    const b = e.currentTarget;
+    if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'WIRKLICH LÖSCHEN?'; return; }
+    ST.rows.splice(UI.edit, 1); ST.solo = null; saveCur(); render();
+    $('#synSheet').hidden = true; toast('Spur gelöscht');
+  });
 
   /* ---------- Presets ---------- */
   function loadBeat(b, keepId) {
@@ -607,6 +980,7 @@
     if (v === 'vExp') { $('#expBeatName').textContent = `Aktueller Beat: „${ST.name}“ · ${ST.len} Steps · ${A.bpm} BPM`; renderTakes(); }
     if (v === 'vSeq') render();
     window.scrollTo(0, 0);
+    updFab();
   }
   $$('#tabs button').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
   document.addEventListener('keydown', (e) => {
@@ -633,6 +1007,6 @@
   }
 
   render(); requestAnimationFrame(frame);
-  window.BEATAPP = { A, get ST() { return ST; }, get LIB() { return LIB; }, get PAD() { return PAD; }, setBpm, playSeq, showView, launchPad, saveBeat, setLen, loadBeat,
+  window.BEATAPP = { A, SY, openSyn, get ST() { return ST; }, get LIB() { return LIB; }, get PAD() { return PAD; }, setBpm, playSeq, showView, launchPad, saveBeat, setLen, loadBeat,
     pick: (i, id) => { UI.edit = i; return pick(B.sound(id)); }, toMp3 };
 })();

@@ -98,9 +98,11 @@
 
   /* ---------- Engine ---------- */
   class Engine {
-    constructor() { this.voices = []; this.bpm = 120; this.patch = S.defaultPatch(); this.ready = false; this.lastNote = null; }
+    // opts (optional): { ctx, dest, offline } – Engine läuft in einem fremden AudioContext (z. B. BUMBUM Beat)
+    constructor(opts) { this.opts = opts || {}; this.voices = []; this.bpm = 120; this.patch = S.defaultPatch(); this.ready = false; this.lastNote = null; }
 
     unlock() {
+      if (this.opts.ctx) { this.ctx = this.opts.ctx; return this.ctx; }
       const R = window.BBRack;
       if (R && R.hosted) { if (!this.ctx) this.ctx = R.host.ctx; try { this.ctx.resume(); } catch (e) { /* */ } return this.ctx; }
       if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
@@ -196,7 +198,7 @@
       f.phaser.out.connect(f.delay.in); f.delay.out.connect(f.reverb.in); f.reverb.out.connect(this.eq.low);
       this.eq.low.connect(this.eq.mid); this.eq.mid.connect(this.eq.high); this.eq.high.connect(this.master);
       this.master.connect(this.limiter); this.limiter.connect(this.analyser);
-      this.analyser.connect(window.BBRack && window.BBRack.hosted ? window.BBRack.host.input(window.BBRack.ch) : ctx.destination);
+      this.analyser.connect(this.opts.dest || (window.BBRack && window.BBRack.hosted ? window.BBRack.host.input(window.BBRack.ch) : ctx.destination));
 
       // --- globale LFOs ---
       this.lfo = [0, 1].map(() => { const out = g(); out.gain.value = 1; return { out, src: null, wave: null }; });
@@ -240,7 +242,11 @@
       set(f.delay.dl.delayTime, dt); set(f.delay.dr.delayTime, F.delay.ping ? dt : dt);
       set(f.delay.fl.gain, F.delay.ping ? Math.sqrt(F.delay.fb) : F.delay.fb); set(f.delay.fr.gain, F.delay.ping ? Math.sqrt(F.delay.fb) : 0);
       onoff(f.delay, F.delay.on, F.delay.mix);
-      if (this._revSize !== F.reverb.size) { this._revSize = F.reverb.size; clearTimeout(this._revT); this._revT = setTimeout(() => { f.reverb.cv.buffer = makeIR(ctx, 0.6 + F.reverb.size * 5.4); }, 120); }
+      if (this._revSize !== F.reverb.size) {
+        this._revSize = F.reverb.size; clearTimeout(this._revT);
+        const ir = () => { f.reverb.cv.buffer = makeIR(ctx, 0.6 + F.reverb.size * 5.4); };
+        if (!f.reverb.cv.buffer || this.opts.offline) ir(); else this._revT = setTimeout(ir, 120);
+      }
       onoff(f.reverb, F.reverb.on, F.reverb.mix);
       set(this.eq.low.gain, F.eq.low * 12); set(this.eq.mid.gain, F.eq.mid * 12); set(this.eq.high.gain, F.eq.high * 12);
       set(this.master.gain, p.master * p.master);
@@ -275,6 +281,17 @@
       this.voices = [];
     }
     now() { return this.ctx ? this.ctx.currentTime : 0; }
+    // Engine abbauen (laufende LFO-Oszillatoren stoppen, Ausgang trennen)
+    dispose() {
+      if (!this.ready) return;
+      this.allOff(); clearTimeout(this._revT);
+      const stop = (n) => { try { n.stop(); } catch (e) { /* */ } };
+      if (this.fx.chorus.mods) this.fx.chorus.mods.forEach((m) => stop(m.l));
+      if (this.fx.phaser.lfo) stop(this.fx.phaser.lfo);
+      this.lfo.forEach((l) => { if (l.src) stop(l.src); });
+      try { this.analyser.disconnect(); } catch (e) { /* */ }
+      this.ready = false;
+    }
   }
 
   /* ---------- Stimme ---------- */
@@ -447,8 +464,8 @@
     kill(t) {
       if (this.dead) return;
       this.held = false;
-      this.gate.gain.cancelScheduledValues(t);
-      this.gate.gain.setTargetAtTime(0, t, 0.006);
+      try { this.gate.gain.cancelScheduledValues(t); this.gate.gain.setTargetAtTime(0, t, 0.006); }
+      catch (e) { try { this.gate.gain.cancelAndHoldAtTime(t); this.gate.gain.setTargetAtTime(0, t, 0.006); } catch (e2) { /* Release läuft schon */ } }
       this.srcs.forEach((s) => { try { s.stop(t + 0.05); } catch (e) { /* */ } });
       this.dead = true;
     }

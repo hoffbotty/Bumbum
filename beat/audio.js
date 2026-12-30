@@ -24,7 +24,7 @@
   /* Mischpult-Kette: Bus → Kompressor → Limiter → Ausgang, Hall als Send */
   function graph(ctx, offline) {
     const g = () => ctx.createGain();
-    const G = { ctx, res: D.makeResources(ctx), bus: g(), revIn: g() };
+    const G = { ctx, offline: !!offline, res: D.makeResources(ctx), bus: g(), revIn: g() };
     const rev = ctx.createConvolver(), len = Math.floor(ctx.sampleRate * 2.2), b = ctx.createBuffer(2, len, ctx.sampleRate);
     for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let k = 0; k < len; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / len, 3); }
     rev.buffer = b; const revOut = g(); revOut.gain.value = 0.6; G.revIn.connect(rev); rev.connect(revOut); revOut.connect(G.bus);
@@ -51,9 +51,9 @@
     }
     return BUF[url];
   };
-  const urlOf = (id) => { const t = B.sound(id).track; return t.engine === 'sample' ? t.sample.url : null; };
+  const urlOf = (id) => { if (!id) return null; const t = B.sound(id).track; return t.engine === 'sample' ? t.sample.url : null; };
   A.loadSound = (id) => A.load(urlOf(id));
-  A.loadBeat = (beat) => Promise.all(beat.rows.map((r) => A.loadSound(r.snd)));
+  A.loadBeat = (beat) => Promise.all(beat.rows.filter((r) => !r.syn).map((r) => A.loadSound(r.snd)));
   A.isLoaded = (id) => { const u = urlOf(id); return !u || !!READY[u]; };
 
   /* ---------- Eine Stimme ---------- */
@@ -100,8 +100,9 @@
     }
     return v;
   };
-  A.preview = function (row) {
+  A.preview = function (row, notes, len) {
     A.unlock();
+    if (row.syn) { B.synth.preview(A, row, notes, len); return Promise.resolve(); }
     return A.loadSound(row.snd).then(() => A.hit(A.G, A.G.bus, trackFor(row), A.now() + 0.02, 0.95, null));
   };
 
@@ -150,7 +151,7 @@
   };
   A.stopGroup = function (group, q) { P.clips.forEach((c, id) => { if (c.group === group) A.stopClip(id, q); }); };
   A.stopAll = function () {
-    P.clips.forEach((c) => { try { c.bus.gain.setTargetAtTime(0, A.now(), 0.02); } catch (e) { /* */ } });
+    P.clips.forEach((c) => { try { c.bus.gain.setTargetAtTime(0, A.now(), 0.02); } catch (e) { /* */ } B.synth.release(c, A.now()); });
     P.clips.clear(); P.running = false; clearInterval(P.timer); emit('change');
   };
   A.clip = (id) => P.clips.get(id);
@@ -174,8 +175,10 @@
       }
       let tt = t + (k - c.pos) / s * dur;
       if (step % 2 === 1) tt += sw * dur / s;
-      b.rows.forEach((r) => {
-        if (!r.mute && r.steps[step] && !(b.solo != null && b.solo !== b.rows.indexOf(r))) A.hit(G, dest || c.bus, trackFor(r), tt, step % 4 === 0 ? 1 : 0.88, c.choke);
+      b.rows.forEach((r, ri) => {
+        if (r.mute || !r.steps[step] || (b.solo != null && b.solo !== ri)) return;
+        if (r.syn) { try { B.synth.play(c, G, dest || c.bus, r, step, tt, dur / s, 15 / dur * s); } catch (e) { console.warn('Synth', e); } return; }
+        A.hit(G, dest || c.bus, trackFor(r), tt, step % 4 === 0 ? 1 : 0.88, c.choke);
       });
       if (c.queue) { c.queue.push({ t: tt, step, loop: c.loopsDone }); if (c.queue.length > 64) c.queue.shift(); }
     }
@@ -197,6 +200,7 @@
   }
   function finish(id, c, t) {
     P.clips.delete(id);
+    B.synth.release(c, t);
     if (c.onEnd && !c.replacedBy && !c.cancelled) c.onEnd(c, P.g); // Folge-Aktion taktgenau
     const delay = Math.max(0, (t - A.now()) * 1000);
     setTimeout(() => emit('change'), delay);
@@ -237,9 +241,15 @@
     const oc = new OC(2, Math.ceil(total * sr), sr), G = graph(oc, true);
     const c = { beat, speed: 1, repeats, pos: 0, loopsDone: 0, choke: {}, queue: null };
     let t = 0.02;
-    while (!c.ended && c.loopsDone < repeats) { runClip(c, t, dur, G, G.bus); t += dur; }
+    const sched = (until) => { while (!c.ended && c.loopsDone < repeats && t < until) { runClip(c, t, dur, G, G.bus); t += dur; } };
     G.out.connect(oc.destination);
+    // stückweise einplanen (wie live), damit Synth-Stimmen sauber ablösen
+    if (oc.suspend && B.synth && beat.rows.some((r) => r.syn)) {
+      const CH = 0.5; sched(CH + 0.25);
+      for (let x = CH; x < total - 0.1; x += CH) { const until = x + CH + 0.25; oc.suspend(x).then(() => { sched(until); oc.resume(); }); }
+    } else sched(Infinity);
     const buf = await oc.startRendering();
+    B.synth.release(c);
     return { sr, ch: [buf.getChannelData(0), buf.getChannelData(1)] };
   };
 

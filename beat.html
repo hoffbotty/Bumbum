@@ -27,9 +27,12 @@
   <section class="view" id="vSeq">
     <button class="title" id="title" title="Umbenennen &amp; speichern">SCHRITT 2 · + RUMBLE</button>
 
-    <div class="bpm" data-bpm role="slider" aria-label="Tempo – nach oben wischen = schneller, nach unten = langsamer" aria-valuemin="60" aria-valuemax="200" tabindex="0">
-      <span class="bpm-num">152</span><span class="bpm-unit">BPM</span>
-      <span class="bpm-hint">↕ wischen</span>
+    <div class="bpmrow">
+      <div class="bpm" data-bpm role="slider" aria-label="Tempo – nach oben wischen = schneller, nach unten = langsamer" aria-valuemin="60" aria-valuemax="200" tabindex="0">
+        <span class="bpm-num">152</span><span class="bpm-unit">BPM</span>
+        <span class="bpm-hint">↕ wischen</span>
+      </div>
+      <button class="play" id="playBtn" aria-label="Start/Stop"><span class="ico"></span></button>
     </div>
 
     <div class="opts">
@@ -38,16 +41,16 @@
       </div>
       <button class="chip" id="swingBtn" title="Swing: tippen = mehr">SWING 0%</button>
       <button class="chip" id="followBtn" hidden>FOLGEN</button>
+      <button class="chip" id="themeBtn">FARBE</button>
     </div>
     <div class="pages" id="pages" hidden></div>
 
     <section class="seq" id="seq" aria-label="Sequencer"></section>
-    <button class="add" id="addRow">+ SPUR HINZUFÜGEN</button>
+    <div class="adds" id="addRow"><button class="add" id="addDrum">+ SOUND-SPUR</button><button class="add syn" id="addSyn">+ SYNTH-SPUR</button></div>
 
     <p class="tip" id="tip"></p>
 
     <div class="transport">
-      <button class="play" id="playBtn" aria-label="Start/Stop"><span class="ico"></span></button>
       <button class="ghost" id="saveBtn">SPEICHERN</button>
       <button class="ghost" id="clearBtn">LEEREN</button>
       <span class="steps" id="stepsInfo">16 STEPS · 4/4</span>
@@ -141,6 +144,92 @@
   </div>
 </div>
 
+<!-- Synth-Spur -->
+<div class="sheet" id="synSheet" hidden>
+  <div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="synTitle">
+    <div class="sheet-head">
+      <div>
+        <div class="sheet-kick" id="synKick">SYNTH-SPUR</div>
+        <h2 id="synTitle">SYNTH</h2>
+      </div>
+      <button class="pill solid" data-close>FERTIG</button>
+    </div>
+    <div class="seg tabs4" id="synTabs">
+      <button data-tab="klang">LIBRARY</button><button data-tab="muster">MUSTER</button><button data-tab="noten">NOTEN</button><button data-tab="sound">SOUND</button>
+    </div>
+    <div id="synKlang">
+      <div class="rootpick">
+        <span class="mini">AUSGANGSTON</span>
+        <button class="ghost sm" id="rootDown">− OKTAVE</button>
+        <b id="rootName">A1</b>
+        <button class="ghost sm" id="rootUp">+ OKTAVE</button>
+      </div>
+      <div class="keys" id="rootKeys"></div>
+      <p class="hint">Der Ausgangston ist die Mitte deiner Klavierrolle (eine Oktave drüber und drunter) und bestimmt die Tonart.</p>
+      <div class="cats" id="synCats"></div>
+      <div class="list" id="synList"></div>
+    </div>
+    <div id="synMuster" hidden>
+      <div class="cats" id="phCats"></div>
+      <div class="phopts">
+        <label>AKKORDFOLGE <select id="phProg"></select></label>
+        <label>LAGE <select id="phOct"><option value="-1">tief</option><option value="0" selected>normal</option><option value="1">hoch</option></select></label>
+      </div>
+      <label class="chk"><input type="checkbox" id="phSound" checked> passenden Klang mitnehmen</label>
+      <div class="list" id="phList"></div>
+      <p class="hint" id="phHint"></p>
+    </div>
+    <div id="synNoten" hidden>
+      <div class="rollbar">
+        <div class="seg" id="rollPages"></div>
+        <label class="mini sel">STIMMUNG <select id="rollProg"></select></label>
+      </div>
+      <div class="chips" id="chordChips"></div>
+      <div class="roll" id="roll"></div>
+      <p class="hint">Tippen = Ton · nach rechts wischen = langer Ton · Ton antippen = löschen · <span class="hl">helle Felder</span> passen zum Akkord-Vorschlag</p>
+    </div>
+    <div id="synSound" hidden>
+      <div class="seg" id="envSel"><button data-env="amp">LAUTSTÄRKE-KURVE</button><button data-env="flt">FILTER-KURVE</button></div>
+      <canvas class="envcv" id="envCv" aria-label="Hüllkurve – Punkte ziehen"></canvas>
+      <div class="envinfo" id="envInfo"></div>
+      <div class="knobs" id="envKnobs"></div>
+      <div class="mini">FILTER</div>
+      <div class="knobs" id="fltKnobs"></div>
+      <div class="mini">EFFEKTE</div>
+      <div class="fxs" id="fxList"></div>
+      <button class="ghost" id="soundReset">SOUND ZURÜCK AUFS PRESET</button>
+    </div>
+    <div class="sheet-foot">
+      <label class="vol">LAUT <input type="range" id="synVol" min="0" max="1" step="0.01"></label>
+    </div>
+    <div class="sheet-foot">
+      <button class="ghost" id="synMute">STUMM</button>
+      <button class="ghost" id="synSolo">SOLO</button>
+      <button class="ghost" id="synClear">LEEREN</button>
+      <button class="ghost danger" id="synDel">SPUR LÖSCHEN</button>
+    </div>
+  </div>
+</div>
+
+<button class="play fab" id="fabPlay" aria-label="Start/Stop" hidden><span class="ico"></span></button>
+
+<!-- Farben -->
+<div class="sheet" id="themeSheet" hidden>
+  <div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="themeTitle">
+    <div class="sheet-head">
+      <div><div class="sheet-kick">LOOK DER APP</div><h2 id="themeTitle">FARBEN</h2></div>
+      <button class="pill solid" data-close>FERTIG</button>
+    </div>
+    <div class="swatches" id="swatches"></div>
+    <div class="mini">EIGENE FARBEN</div>
+    <div class="pickers">
+      <label>HINTERGRUND <input type="color" id="cBg"></label>
+      <label>SCHRIFT / AKZENT <input type="color" id="cAcc"></label>
+      <label>SYNTH-SPUREN <input type="color" id="cSyn"></label>
+    </div>
+  </div>
+</div>
+
 <!-- Presets -->
 <div class="sheet" id="presetSheet" hidden>
   <div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="presetTitle">
@@ -194,6 +283,10 @@
 
 <script src="drums/engine.js"></script>
 <script src="beat/sounds.js"></script>
+<script src="synth/engine.js"></script>
+<script src="synth/presets.js"></script>
+<script src="synth/phrases.js"></script>
+<script src="beat/synth.js"></script>
 <script src="beat/audio.js"></script>
 <script src="beat/app.js"></script>
 </body>
