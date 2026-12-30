@@ -332,6 +332,53 @@ def stab_dark():
     return sat(y + 0.45 * w, 1.4)
 
 
+# ---------------------------------------------------------------- RUMBLE / BASS (One-Shots auf A)
+def rumble(dur=0.2, tone=A1, drive=3.0, rev=1.4, hi=160, noise_amt=0.25, atk=0.006):
+    """Rumble-Schlag: tiefer, verhallter und verzerrter Kick-Ausklang als eigener Hit (für die Offbeat-16tel)."""
+    src_dur = 0.25
+    t0 = t_axis(src_dur)
+    k = np.sin(2 * np.pi * np.cumsum(tone + tone * 1.5 * np.exp(-t0 / 0.02)) / SR) * np.exp(-t0 / 0.08)
+    wet = convolve(k, room(rev, 1500, 0.0))
+    wet = wet[int(0.02 * SR): int(0.02 * SR) + int(dur * SR)]
+    t = t_axis(len(wet) / SR)
+    body = np.sin(2 * np.pi * tone * t + 0.3 * np.sin(2 * np.pi * tone * 2 * t))
+    x = wet / (np.max(np.abs(wet)) or 1) + 0.6 * body + noise_amt * fft_filter(noise(len(t) / SR), hi=hi * 2)
+    x = fft_filter(x, lo=30, hi=hi, slope=4)
+    x = sat(x / (np.max(np.abs(x)) or 1) * drive, drive * 0.8)
+    env = np.clip(t / atk, 0, 1) * np.clip((t[-1] - t) / 0.03, 0, 1) * np.exp(-t / (dur * 0.9))
+    return fft_filter(x * env, hi=hi * 2.2, slope=2)
+
+
+def saw(f, t, ph=0.0):
+    return 2 * ((f * t + ph) % 1) - 1
+
+
+def bass_hit(kind):
+    dur = 0.35
+    t = t_axis(dur)
+    f = A1
+    if kind == 'sub':
+        x = np.sin(2 * np.pi * f * t) + 0.15 * np.sin(2 * np.pi * 2 * f * t)
+        x = sat(x * 1.3, 1.4) * np.exp(-t / 0.25)
+    elif kind == 'reese':
+        x = sum(saw(f * (1 + d), t, rng.uniform(0, 1)) for d in (-0.012, -0.004, 0.005, 0.013)) / 4
+        x = fft_filter(x, hi=420, slope=4) + 0.6 * np.sin(2 * np.pi * f * t)
+        x = sat(x * 1.6, 1.6) * np.exp(-t / 0.22)
+    elif kind == 'acid':
+        x = saw(f * 2, t)
+        cut = 250 + 2600 * np.exp(-t / 0.05)
+        segs, L = 40, len(x) // 40
+        y = np.zeros_like(x)
+        for k in range(segs):
+            a, b = k * L, (k + 1) * L if k < segs - 1 else len(x)
+            y[a:b] = peak_filter(fft_filter(x[a:b], hi=cut[a], slope=3), cut[a], 3, 9)
+        x = sat(y * 2.2, 2.0) * np.exp(-t / 0.14)
+    else:  # dist
+        x = saw(f, t) * 0.6 + np.sign(np.sin(2 * np.pi * f * 2 * t)) * 0.3 + np.sin(2 * np.pi * f * t)
+        x = fft_filter(sat(x * 4, 3.5), hi=1800, slope=3) * np.exp(-t / 0.16)
+    return x * np.clip(t / 0.002, 0, 1)
+
+
 SAMPLES = {
     'kick_peak': kick_peak, 'kick_rumble': kick_rumble, 'kick_hard': kick_hard, 'kick_deep': kick_deep,
     'snare_tight': snare_tight,
@@ -346,8 +393,15 @@ SAMPLES = {
     'ride': ride, 'crash_noise': crash_noise, 'shaker': shaker,
     'tom_dark': tom_dark, 'perc_metal': perc_metal, 'perc_wood': perc_wood,
     'fx_impact': fx_impact, 'fx_sweep': fx_sweep, 'stab_dark': stab_dark,
+    'rumble_dist': lambda: rumble(0.2, A1, 3.2, 1.4, 170), 'rumble_soft': lambda: rumble(0.22, A1, 1.4, 1.8, 120, 0.1, 0.012),
+    'rumble_long': lambda: rumble(0.42, A1, 2.4, 2.2, 140), 'rumble_hard': lambda: rumble(0.16, A1 * 0.944, 5.0, 1.0, 230, 0.4, 0.003),
+    'bass_sub': lambda: bass_hit('sub'), 'bass_reese': lambda: bass_hit('reese'), 'bass_acid': lambda: bass_hit('acid'), 'bass_dist': lambda: bass_hit('dist'),
 }
 
 if __name__ == '__main__':
+    import sys
+    only = sys.argv[1:]
     for name, fn in SAMPLES.items():
+        if only and not any(name.startswith(o) for o in only):
+            continue
         write(name, fn(), -0.8 if name.startswith('kick') else -1.0)

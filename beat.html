@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b0b0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>BUMBUM Beat</title>
+<meta name="claude:search" content="Ein Techno-Step-Sequencer mit 16 Schritten im 4/4-Takt auf schwarzem Grund mit gelb-limettenfarbenem Akzent. Man setzt Schläge für Kick, Rumble, Clap, Hat, Open Hat und Perc, ändert das Tempo durch Wischen über die große BPM-Zahl und wählt für jede Spur einen Sound aus einer Bibliothek. Drum-Machine, Beatmaker, Groovebox.">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="beat/beat.css">
+</head>
+<body>
+<main class="bt" id="app">
+  <header class="top">
+    <span class="tag">BUMBUM BEAT</span>
+    <button class="pill" id="presetBtn">PRESETS</button>
+  </header>
+
+  <h1 class="title" id="title">SCHRITT 2 · + RUMBLE</h1>
+
+  <div class="bpm" id="bpm" role="slider" aria-label="Tempo – nach oben wischen = schneller, nach unten = langsamer" aria-valuemin="60" aria-valuemax="200" tabindex="0">
+    <span class="bpm-num" id="bpmNum">152</span><span class="bpm-unit">BPM</span>
+    <span class="bpm-hint" id="bpmHint">↕ wischen</span>
+  </div>
+
+  <section class="seq" id="seq" aria-label="Sequencer"></section>
+
+  <p class="tip" id="tip"></p>
+
+  <div class="transport">
+    <button class="play" id="playBtn" aria-label="Start/Stop"><span class="ico"></span></button>
+    <button class="ghost" id="clearBtn">LEEREN</button>
+    <span class="steps">16 STEPS · 4/4</span>
+  </div>
+</main>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head">
+      <div>
+        <div class="sheet-kick" id="sheetKick">SPUR 1</div>
+        <h2 id="sheetTitle">SOUND WÄHLEN</h2>
+      </div>
+      <button class="pill solid" id="sheetDone">FERTIG</button>
+    </div>
+    <div class="cats" id="cats"></div>
+    <div class="list" id="list"></div>
+    <div class="sheet-foot">
+      <label class="vol">LAUTSTÄRKE <input type="range" id="vol" min="0" max="1" step="0.01"></label>
+      <button class="ghost" id="muteBtn">STUMM</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="presetSheet" hidden>
+  <div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="presetTitle">
+    <div class="sheet-head">
+      <div><div class="sheet-kick">VORLAGEN</div><h2 id="presetTitle">PRESETS</h2></div>
+      <button class="pill solid" data-close>FERTIG</button>
+    </div>
+    <div class="list" id="presetList"></div>
+  </div>
+</div>
+
+<script src="drums/engine.js"></script>
+<script src="beat/sounds.js"></script>
+<script src="beat/app.js"></script>
+</body>
+</html>
