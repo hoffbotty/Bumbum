@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>BUMBUM Beat</title>
-<meta name="claude:search" content="Ein Techno-Step-Sequencer mit 16 Schritten im 4/4-Takt auf schwarzem Grund mit gelb-limettenfarbenem Akzent. Man setzt Schläge für Kick, Rumble, Clap, Hat, Open Hat und Perc, ändert das Tempo durch Wischen über die große BPM-Zahl und wählt für jede Spur einen Sound aus einer Bibliothek. Drum-Machine, Beatmaker, Groovebox.">
+<meta name="claude:search" content="Ein Beatmaker für House, Tech House, Techno und Electro auf schwarzem Grund mit gelb-limettenfarbenem Akzent. Man setzt Schläge in einem 16-, 32- oder 64-Schritt-Sequencer, fügt Spuren hinzu, wählt Sounds und Vocals aus einer großen Bibliothek, speichert Beats und spielt sie auf einem Launchpad-artigen Pad-Raster live ab. Exportiert MP3. Drum-Machine, Groovebox, Clip-Launcher.">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800;900&display=swap" rel="stylesheet">
@@ -17,57 +17,184 @@
 <main class="bt" id="app">
   <header class="top">
     <span class="tag">BUMBUM BEAT</span>
-    <button class="pill" id="presetBtn">PRESETS</button>
+    <div class="pills">
+      <button class="pill" id="beatsBtn">BEATS</button>
+      <button class="pill" id="presetBtn">PRESETS</button>
+    </div>
   </header>
 
-  <h1 class="title" id="title">SCHRITT 2 · + RUMBLE</h1>
+  <!-- SEQUENCER -->
+  <section class="view" id="vSeq">
+    <button class="title" id="title" title="Umbenennen &amp; speichern">SCHRITT 2 · + RUMBLE</button>
 
-  <div class="bpm" id="bpm" role="slider" aria-label="Tempo – nach oben wischen = schneller, nach unten = langsamer" aria-valuemin="60" aria-valuemax="200" tabindex="0">
-    <span class="bpm-num" id="bpmNum">152</span><span class="bpm-unit">BPM</span>
-    <span class="bpm-hint" id="bpmHint">↕ wischen</span>
-  </div>
+    <div class="bpm" data-bpm role="slider" aria-label="Tempo – nach oben wischen = schneller, nach unten = langsamer" aria-valuemin="60" aria-valuemax="200" tabindex="0">
+      <span class="bpm-num">152</span><span class="bpm-unit">BPM</span>
+      <span class="bpm-hint">↕ wischen</span>
+    </div>
 
-  <section class="seq" id="seq" aria-label="Sequencer"></section>
+    <div class="opts">
+      <div class="seg" id="lenSeg" role="group" aria-label="Länge">
+        <button data-len="16">16</button><button data-len="32">32</button><button data-len="64">64</button>
+      </div>
+      <button class="chip" id="swingBtn" title="Swing: tippen = mehr">SWING 0%</button>
+      <button class="chip" id="followBtn" hidden>FOLGEN</button>
+    </div>
+    <div class="pages" id="pages" hidden></div>
 
-  <p class="tip" id="tip"></p>
+    <section class="seq" id="seq" aria-label="Sequencer"></section>
+    <button class="add" id="addRow">+ SPUR HINZUFÜGEN</button>
 
-  <div class="transport">
-    <button class="play" id="playBtn" aria-label="Start/Stop"><span class="ico"></span></button>
-    <button class="ghost" id="clearBtn">LEEREN</button>
-    <span class="steps">16 STEPS · 4/4</span>
-  </div>
+    <p class="tip" id="tip"></p>
+
+    <div class="transport">
+      <button class="play" id="playBtn" aria-label="Start/Stop"><span class="ico"></span></button>
+      <button class="ghost" id="saveBtn">SPEICHERN</button>
+      <button class="ghost" id="clearBtn">LEEREN</button>
+      <span class="steps" id="stepsInfo">16 STEPS · 4/4</span>
+    </div>
+  </section>
+
+  <!-- LAUNCHPAD -->
+  <section class="view" id="vPad" hidden>
+    <div class="lp-head">
+      <div class="bpm small" data-bpm role="slider" aria-label="Tempo" aria-valuemin="60" aria-valuemax="200" tabindex="0">
+        <span class="bpm-num">124</span><span class="bpm-unit">BPM</span>
+      </div>
+      <div class="lp-tools">
+        <button class="chip" id="quantBtn" title="Wann startet ein Pad?">START: TAKT</button>
+        <button class="chip" id="editBtn">ZUWEISEN</button>
+        <button class="chip rec" id="recBtn">● REC</button>
+        <button class="chip" id="midiBtn" title="Echtes Launchpad per USB (Chrome/Edge am Computer)">MIDI</button>
+      </div>
+    </div>
+    <div class="lp" id="lp" aria-label="Launchpad"></div>
+    <p class="tip small" id="lpTip">Tippe ein Pad zum Starten · ▶ rechts startet die ganze Reihe · ■ unten stoppt die Spalte</p>
+    <div class="transport">
+      <button class="ghost" id="stopAllBtn">ALLES STOPP</button>
+      <span class="steps" id="lpInfo"></span>
+    </div>
+  </section>
+
+  <!-- EXPORT -->
+  <section class="view" id="vExp" hidden>
+    <h1 class="title static">EXPORT</h1>
+    <div class="card">
+      <h3>BEAT ALS AUDIO</h3>
+      <p class="muted" id="expBeatName"></p>
+      <div class="row-opts">
+        <span class="lbl">WIEDERHOLUNGEN</span>
+        <div class="seg" id="expRep"><button data-v="1">1×</button><button data-v="2">2×</button><button data-v="4">4×</button><button data-v="8">8×</button><button data-v="16">16×</button></div>
+      </div>
+      <div class="row-opts">
+        <span class="lbl">FORMAT</span>
+        <div class="seg" id="expFmt"><button data-v="mp3">MP3</button><button data-v="wav">WAV</button></div>
+      </div>
+      <button class="big" id="renderBtn">AUDIO ERSTELLEN</button>
+      <div id="renderOut"></div>
+    </div>
+    <div class="card">
+      <h3>LAUNCHPAD-AUFNAHMEN</h3>
+      <p class="muted">Im Launchpad auf ● REC tippen, live spielen, wieder REC – die Aufnahme landet hier.</p>
+      <div id="takes"></div>
+    </div>
+    <div class="card">
+      <h3>BEATS SICHERN</h3>
+      <p class="muted">Alle gespeicherten Beats und die Pad-Belegung als Datei – zum Sichern oder auf ein anderes Gerät bringen.</p>
+      <div class="btns">
+        <button class="ghost" id="exportJson">ALS DATEI SPEICHERN</button>
+        <button class="ghost" id="copyJson">KOPIEREN</button>
+        <label class="ghost file">DATEI LADEN<input type="file" id="importJson" accept=".json,application/json" hidden></label>
+      </div>
+      <p class="muted" id="jsonMsg"></p>
+    </div>
+  </section>
+
+  <nav class="tabs" id="tabs">
+    <button data-view="vSeq" class="on">SEQUENCER</button>
+    <button data-view="vPad">LAUNCHPAD</button>
+    <button data-view="vExp">EXPORT</button>
+  </nav>
 </main>
 
+<!-- Sound-Auswahl -->
 <div class="sheet" id="sheet" hidden>
   <div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
     <div class="sheet-head">
       <div>
         <div class="sheet-kick" id="sheetKick">SPUR 1</div>
-        <h2 id="sheetTitle">SOUND WÄHLEN</h2>
+        <h2 id="sheetTitle">WAS WILLST DU HÖREN?</h2>
       </div>
-      <button class="pill solid" id="sheetDone">FERTIG</button>
+      <button class="pill solid" data-close>FERTIG</button>
     </div>
+    <div class="cats styles" id="styles"></div>
     <div class="cats" id="cats"></div>
     <div class="list" id="list"></div>
     <div class="sheet-foot">
-      <label class="vol">LAUTSTÄRKE <input type="range" id="vol" min="0" max="1" step="0.01"></label>
+      <label class="vol">LAUT <input type="range" id="vol" min="0" max="1" step="0.01"></label>
+      <label class="vol">TON <input type="range" id="tune" min="-12" max="12" step="1"><span id="tuneVal">0</span></label>
+    </div>
+    <div class="sheet-foot">
       <button class="ghost" id="muteBtn">STUMM</button>
+      <button class="ghost" id="soloBtn">SOLO</button>
+      <button class="ghost danger" id="delRow">SPUR LÖSCHEN</button>
     </div>
   </div>
 </div>
 
+<!-- Presets -->
 <div class="sheet" id="presetSheet" hidden>
   <div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="presetTitle">
     <div class="sheet-head">
-      <div><div class="sheet-kick">VORLAGEN</div><h2 id="presetTitle">PRESETS</h2></div>
+      <div><div class="sheet-kick">HOUSE · TECH HOUSE · TECHNO · ELECTRO</div><h2 id="presetTitle">PRESETS</h2></div>
       <button class="pill solid" data-close>FERTIG</button>
     </div>
     <div class="list" id="presetList"></div>
   </div>
 </div>
 
+<!-- Meine Beats -->
+<div class="sheet" id="beatSheet" hidden>
+  <div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="beatTitle">
+    <div class="sheet-head">
+      <div><div class="sheet-kick">GESPEICHERT AUF DIESEM GERÄT</div><h2 id="beatTitle">MEINE BEATS</h2></div>
+      <button class="pill solid" data-close>FERTIG</button>
+    </div>
+    <form class="save-row" id="saveForm">
+      <input id="beatName" maxlength="40" placeholder="Name des Beats" autocomplete="off">
+      <button class="pill solid" type="submit">SPEICHERN</button>
+    </form>
+    <button class="ghost" id="saveNew">ALS NEUEN BEAT SPEICHERN</button>
+    <div class="list" id="beatList"></div>
+  </div>
+</div>
+
+<!-- Pad zuweisen -->
+<div class="sheet" id="padSheet" hidden>
+  <div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="padTitle">
+    <div class="sheet-head">
+      <div><div class="sheet-kick" id="padKick">PAD</div><h2 id="padTitle">PAD BELEGEN</h2></div>
+      <button class="pill solid" data-close>FERTIG</button>
+    </div>
+    <label class="field">BEAT<select id="padSrc"></select></label>
+    <div class="row-opts"><span class="lbl">MODUS</span><div class="seg" id="padMode"><button data-v="loop">LOOP</button><button data-v="once">EINMAL</button><button data-v="hold">HALTEN</button></div></div>
+    <div class="row-opts"><span class="lbl">LÄNGE</span><div class="seg" id="padRep"><button data-v="0">∞</button><button data-v="1">1×</button><button data-v="2">2×</button><button data-v="4">4×</button><button data-v="8">8×</button><button data-v="16">16×</button></div></div>
+    <div class="row-opts"><span class="lbl">TEMPO</span><div class="seg" id="padSpeed"><button data-v="0.5">½×</button><button data-v="0.75">¾×</button><button data-v="1">1×</button><button data-v="1.5">1½×</button><button data-v="2">2×</button></div></div>
+    <div class="row-opts"><span class="lbl">DANACH</span><div class="seg" id="padFollow"><button data-v="stop">STOPP</button><button data-v="next">NÄCHSTES PAD ↓</button></div></div>
+    <div class="row-opts"><span class="lbl">FARBE</span><div class="swatches" id="padColor"></div></div>
+    <label class="vol">LAUTSTÄRKE <input type="range" id="padVol" min="0" max="1" step="0.01"></label>
+    <div class="sheet-foot">
+      <button class="ghost" id="padTry">▶ ANHÖREN</button>
+      <button class="ghost" id="padOpen">IM SEQUENCER</button>
+      <button class="ghost danger" id="padClear">LEEREN</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
 <script src="drums/engine.js"></script>
 <script src="beat/sounds.js"></script>
+<script src="beat/audio.js"></script>
 <script src="beat/app.js"></script>
 </body>
 </html>
