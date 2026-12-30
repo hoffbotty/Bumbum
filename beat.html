@@ -144,69 +144,57 @@
   </div>
 </div>
 
-<!-- Synth-Spur -->
+<!-- Synth-Spur (einfach) -->
 <div class="sheet" id="synSheet" hidden>
   <div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="synTitle">
     <div class="sheet-head">
       <div>
-        <div class="sheet-kick" id="synKick">SYNTH-SPUR</div>
+        <div class="sheet-kick" id="synKick">SYNTH</div>
         <h2 id="synTitle">SYNTH</h2>
       </div>
       <button class="pill solid" data-close>FERTIG</button>
     </div>
-    <div class="seg tabs4" id="synTabs">
-      <button data-tab="klang">LIBRARY</button><button data-tab="muster">MUSTER</button><button data-tab="noten">NOTEN</button><button data-tab="sound">SOUND</button>
-    </div>
-    <div id="synKlang">
-      <div class="rootpick">
-        <span class="mini">AUSGANGSTON</span>
-        <button class="ghost sm" id="rootDown">− OKTAVE</button>
-        <b id="rootName">A1</b>
-        <button class="ghost sm" id="rootUp">+ OKTAVE</button>
-      </div>
-      <div class="keys" id="rootKeys"></div>
-      <p class="hint">Der Ausgangston ist die Mitte deiner Klavierrolle (eine Oktave drüber und drunter) und bestimmt die Tonart.</p>
+
+    <div class="step-h"><b>1</b> SOUND</div>
+    <div class="bigsounds" id="bigSounds"></div>
+    <button class="linkbtn" id="moreSounds">ALLE 52 SOUNDS ▾</button>
+    <div id="allSounds" hidden>
       <div class="cats" id="synCats"></div>
       <div class="list" id="synList"></div>
     </div>
-    <div id="synMuster" hidden>
-      <div class="cats" id="phCats"></div>
-      <div class="phopts">
-        <label>AKKORDFOLGE <select id="phProg"></select></label>
-        <label>LAGE <select id="phOct"><option value="-1">tief</option><option value="0" selected>normal</option><option value="1">hoch</option></select></label>
-      </div>
-      <label class="chk"><input type="checkbox" id="phSound" checked> passenden Klang mitnehmen</label>
-      <div class="list" id="phList"></div>
-      <p class="hint" id="phHint"></p>
+
+    <div class="step-h"><b>2</b> TONHÖHE <span id="rootName">A1</span></div>
+    <div class="rootpick">
+      <button class="ghost sm" id="rootDown">− TIEFER</button>
+      <div class="keys" id="rootKeys"></div>
+      <button class="ghost sm" id="rootUp">+ HÖHER</button>
     </div>
-    <div id="synNoten" hidden>
-      <div class="rollbar">
-        <div class="seg" id="rollPages"></div>
-        <label class="mini sel">STIMMUNG <select id="rollProg"></select></label>
-      </div>
-      <div class="chips" id="chordChips"></div>
-      <div class="roll" id="roll"></div>
-      <p class="hint">Tippen = Ton · nach rechts wischen = langer Ton · Ton antippen = löschen · <span class="hl">helle Felder</span> passen zum Akkord-Vorschlag</p>
-    </div>
+
+    <div class="step-h"><b>3</b> NOTEN <button class="ghost sm dice" id="diceBtn">🎲 VORSCHLAG</button></div>
+    <div class="seg" id="rollPages"></div>
+    <div class="roll" id="roll"></div>
+    <p class="hint">Tippen = Ton · wischen = langer Ton · <span class="hl">helle Zeilen</span> klingen gut</p>
+
+    <div class="step-h"><b>4</b> KLANG</div>
+    <div class="knobs simple" id="simpleKnobs"></div>
+    <button class="linkbtn" id="proBtn">PROFI: KURVEN &amp; EFFEKTE ▾</button>
     <div id="synSound" hidden>
       <div class="seg" id="envSel"><button data-env="amp">LAUTSTÄRKE-KURVE</button><button data-env="flt">FILTER-KURVE</button></div>
       <canvas class="envcv" id="envCv" aria-label="Hüllkurve – Punkte ziehen"></canvas>
       <div class="envinfo" id="envInfo"></div>
       <div class="knobs" id="envKnobs"></div>
-      <div class="mini">FILTER</div>
       <div class="knobs" id="fltKnobs"></div>
-      <div class="mini">EFFEKTE</div>
       <div class="fxs" id="fxList"></div>
-      <button class="ghost" id="soundReset">SOUND ZURÜCK AUFS PRESET</button>
+      <button class="ghost" id="soundReset">ZURÜCK AUFS ORIGINAL</button>
     </div>
+
     <div class="sheet-foot">
       <label class="vol">LAUT <input type="range" id="synVol" min="0" max="1" step="0.01"></label>
     </div>
     <div class="sheet-foot">
       <button class="ghost" id="synMute">STUMM</button>
-      <button class="ghost" id="synSolo">SOLO</button>
       <button class="ghost" id="synClear">LEEREN</button>
-      <button class="ghost danger" id="synDel">SPUR LÖSCHEN</button>
+      <button class="ghost danger" id="synDel">LÖSCHEN</button>
     </div>
   </div>
 </div>

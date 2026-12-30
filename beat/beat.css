@@ -235,3 +235,16 @@ button:focus-visible, input:focus-visible, select:focus-visible, .bpm:focus-visi
 .pickers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .pickers label { display: flex; flex-direction: column; gap: 4px; color: var(--mut); font-weight: 800; font-size: 11px; }
 .pickers input { width: 100%; height: 44px; border: 2px solid var(--line); border-radius: 10px; background: var(--el); padding: 2px; }
+
+/* Synth einfach */
+.step-h { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 15px; margin-top: 4px; }
+.step-h b { width: 24px; height: 24px; border-radius: 50%; background: var(--syn); color: var(--bg); display: grid; place-items: center; font-size: 13px; }
+.step-h #rootName { color: var(--syn); font-size: 18px; }
+.step-h .dice { margin-left: auto; }
+.bigsounds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.bigsounds button { background: var(--el); border: 2px solid transparent; border-radius: 12px; min-height: 58px; font-weight: 900; font-size: 13px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.bigsounds button span { font-size: 20px; }
+.bigsounds button.on { border-color: var(--syn); color: var(--syn); }
+.linkbtn { background: none; border: 0; color: var(--mut); font-weight: 800; font-size: 12px; text-align: left; padding: 4px 0; min-height: 32px; }
+.rootpick .keys { flex: 1; height: 70px; }
+.knobs.simple label { font-size: 12px; }

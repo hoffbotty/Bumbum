@@ -336,93 +336,76 @@
     A.unlock();
     UI.edit = i; const r = ST.rows[i];
     SU.cat = SY.catOf(r.syn.p); SU.page = UI.page; SU.item = -1;
-    if (tab) SU.tab = tab;
-    SU.ph = PH_FOR[SU.cat] || 'bass';
+    SU.dice = null;
     $('#synSheet').hidden = false; renderSyn();
   }
+  const BIG = [['🔊', 'BASS', 'Fat Moog Bass'], ['🧪', 'ACID', 'Acid Line'], ['🎹', 'PIANO', 'House Piano'], ['🌫️', 'PAD', 'Warm Pad'],
+    ['💧', 'PLUCK', 'Pluck'], ['⚡', 'LEAD', 'Supersaw Lead'], ['💥', 'STAB', 'Rave Stab'], ['⛪', 'ORGEL', 'House Organ']];
   function renderSyn() {
     const r = synRow(); if (!r || !r.syn) { $('#synSheet').hidden = true; return; }
-    $('#synKick').textContent = `SPUR ${UI.edit + 1} · ${r.syn.p.toUpperCase()} · TON ${SY.noteName(r.syn.root)}`;
-    $('#synTitle').textContent = SY.label(r);
-    $$('#synTabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === SU.tab));
-    ['klang', 'muster', 'noten', 'sound'].forEach((t) => { $('#syn' + t[0].toUpperCase() + t.slice(1)).hidden = SU.tab !== t; });
-    if (SU.tab === 'klang') renderSynKlang(r); else if (SU.tab === 'muster') renderSynMuster(r); else if (SU.tab === 'noten') renderRoll(r); else renderSound(r);
+    $('#synKick').textContent = `SPUR ${UI.edit + 1} · SYNTH`;
+    $('#synTitle').textContent = r.syn.p.toUpperCase();
+    renderSynKlang(r); renderRoll(r); renderSimple(r);
+    if (!$('#synSound').hidden) renderSound(r);
     $('#synVol').value = r.vol;
     $('#synMute').classList.toggle('on', r.mute); $('#synMute').textContent = r.mute ? 'STUMM ✓' : 'STUMM';
-    $('#synSolo').classList.toggle('on', ST.solo === UI.edit); $('#synSolo').textContent = ST.solo === UI.edit ? 'SOLO ✓' : 'SOLO';
-    $('#synDel').textContent = 'SPUR LÖSCHEN'; $('#synDel').dataset.sure = ''; $('#synDel').disabled = ST.rows.length <= 1;
+    $('#synDel').textContent = 'LÖSCHEN'; $('#synDel').dataset.sure = ''; $('#synDel').disabled = ST.rows.length <= 1;
   }
-  $$('#synTabs button').forEach((b) => b.addEventListener('click', () => { SU.tab = b.dataset.tab; renderSyn(); }));
   const firstNotes = (r) => { const st = r.steps.find(Boolean); return st ? st.n : r.syn.last; };
   const synPreview = (r, notes, len) => { if (!A.clip('seq')) A.preview(r, notes || firstNotes(r), len); };
   const touchSeq = (r) => { saveCur(); repaintRow(UI.edit); const lab = $$('.row:not(.head) .lab', seq)[UI.edit]; if (lab) lab.classList.toggle('on', r.steps.some(Boolean)); };
 
-  /* Library + Ausgangston */
+  /* 1 Sound · 2 Tonhöhe */
   const WHITE = [0, 2, 4, 5, 7, 9, 11], BLACK = [[1, 0], [3, 1], [6, 3], [8, 4], [10, 5]];
+  const shift = (r, d) => { r.steps.forEach((st) => { if (st) st.n = st.n.map((x) => clamp(x + d, 12, 108)); }); r.syn.last = r.syn.last.map((x) => x + d); };
   function setRoot(r, n) {
     n = clamp(n, 24, 96); const d = n - r.syn.root; if (!d) return;
-    r.steps.forEach((st) => { if (st) st.n = st.n.map((x) => clamp(x + d, 12, 108)); }); // Melodie wandert mit
-    r.syn.last = r.syn.last.map((x) => x + d); r.syn.root = n;
-    touchSeq(r); renderSyn(); synPreview(r, [n], 0.4);
+    shift(r, d); r.syn.root = n; // Melodie wandert mit
+    touchSeq(r); render(); renderSyn(); synPreview(r, [n], 0.4);
+  }
+  function pickSound(r, name) {
+    const empty = !r.steps.some(Boolean), was = r.syn.p;
+    r.syn.p = name; r.syn.rev = null; r.syn.dly = null; r.syn.cut = 0; r.syn.mod = {};
+    if (empty) { r.syn.root = SY.homeNote(name); r.syn.last = [r.syn.root]; } else { // in die passende Lage des neuen Sounds
+      const d = Math.round((SY.homeNote(name) - SY.homeNote(was)) / 12) * 12;
+      if (d) { shift(r, d); r.syn.root = clamp(r.syn.root + d, 24, 96); }
+    }
+    saveCur(); render(); renderSyn(); synPreview(r);
   }
   function renderSynKlang(r) {
+    const big = $('#bigSounds'); big.innerHTML = '';
+    BIG.forEach(([ico, lab, name]) => { const b = el('button', name === r.syn.p ? 'on' : ''); b.append(el('span', null, ico), document.createTextNode(lab)); b.addEventListener('click', () => pickSound(r, name)); big.appendChild(b); });
     $('#rootName').textContent = SY.noteName(r.syn.root);
     const keys = $('#rootKeys'); keys.innerHTML = '';
     const base = r.syn.root - (((r.syn.root % 12) + 12) % 12), pc = ((r.syn.root % 12) + 12) % 12;
     WHITE.forEach((w) => { const b = el('button', 'w' + (w === pc ? ' on' : ''), SY.NN[w]); b.addEventListener('click', () => setRoot(r, base + w)); keys.appendChild(b); });
-    BLACK.forEach(([k, after]) => { const b = el('button', 'b' + (k === pc ? ' on' : ''), SY.NN[k]); b.style.left = `calc(${(after + 1) * (100 / 7)}% - 5%)`; b.addEventListener('click', () => setRoot(r, base + k)); keys.appendChild(b); });
+    BLACK.forEach(([k, after]) => { const b = el('button', 'b' + (k === pc ? ' on' : ''), ''); b.setAttribute('aria-label', SY.NN[k]); b.style.left = `calc(${(after + 1) * (100 / 7)}% - 5%)`; b.addEventListener('click', () => setRoot(r, base + k)); keys.appendChild(b); });
+    if ($('#allSounds').hidden) return;
     const cats = $('#synCats'); cats.innerHTML = '';
-    SY.CATS.forEach((c) => { const b = el('button', c.id === SU.cat ? 'on' : '', c.label); b.addEventListener('click', () => { SU.cat = c.id; renderSyn(); }); cats.appendChild(b); });
+    SY.CATS.forEach((c) => { const b = el('button', c.id === SU.cat ? 'on' : '', c.label); b.addEventListener('click', () => { SU.cat = c.id; renderSynKlang(r); }); cats.appendChild(b); });
     const list = $('#synList'); list.innerHTML = '';
     SY.PRESETS.filter((p) => p.cat === SU.cat).forEach((p) => {
-      const b = el('button', 'snd' + (p.name === r.syn.p ? ' on' : ''));
-      const l = el('span', null, p.name); l.appendChild(el('span', 'sub', p.name === r.syn.p ? 'aktiv auf dieser Spur' : 'BB-1 Synth · ' + p.cat));
-      b.append(l, el('small', null, 'SYNTH'));
-      b.addEventListener('click', () => {
-        const empty = !r.steps.some(Boolean);
-        r.syn.p = p.name; r.syn.rev = null; r.syn.dly = null; r.syn.cut = 0; r.syn.mod = {};
-        if (empty) { r.syn.root = SY.homeNote(p.name); r.syn.last = [r.syn.root]; }
-        saveCur(); render(); renderSyn(); synPreview(r);
-      });
+      const b = el('button', 'snd' + (p.name === r.syn.p ? ' on' : ''), p.name);
+      b.addEventListener('click', () => pickSound(r, p.name));
       list.appendChild(b);
     });
   }
+  $('#moreSounds').addEventListener('click', () => { const h = $('#allSounds'); h.hidden = !h.hidden; $('#moreSounds').textContent = h.hidden ? 'ALLE 52 SOUNDS ▾' : 'WENIGER ▴'; renderSynKlang(synRow()); });
   $('#rootUp').addEventListener('click', () => { const r = synRow(); setRoot(r, r.syn.root + 12); });
   $('#rootDown').addEventListener('click', () => { const r = synRow(); setRoot(r, r.syn.root - 12); });
 
-  /* Muster */
-  function fillProgs(sel) { if (!sel.options.length) SY.PROGS.forEach((p, i) => sel.appendChild(new Option(p.tag + ' · ' + p.name, i))); }
-  function renderSynMuster(r) {
-    const cats = $('#phCats'); cats.innerHTML = '';
-    SY.PHRASE_CATS.forEach((c) => { const b = el('button', c.id === SU.ph ? 'on' : '', c.label); b.addEventListener('click', () => { SU.ph = c.id; SU.item = -1; renderSyn(); }); cats.appendChild(b); });
-    fillProgs($('#phProg')); $('#phProg').value = r.syn.prog; $('#phOct').value = SU.oct;
-    const cat = SY.PHRASE_CATS.find((c) => c.id === SU.ph), list = $('#phList'); list.innerHTML = '';
-    cat.items.forEach((it, i) => {
-      const b = el('button', 'snd' + (i === SU.item ? ' on' : ''));
-      const l = el('span', null, it.name); l.appendChild(el('span', 'sub', it.tag + (it.sound ? ' · Klang: ' + it.sound : '')));
-      b.append(l, el('small', null, i === SU.item ? 'AKTIV' : 'SETZEN'));
-      b.addEventListener('click', () => applyPhrase(i));
-      list.appendChild(b);
-    });
-    const chords = SY.PROGS[r.syn.prog].ch.length, mode = SY.PROGS[r.syn.prog].mode === 'major' ? 'Dur' : 'Moll';
-    $('#phHint').textContent = `Tonart: ${SY.NN[((r.syn.root % 12) + 12) % 12]}-${mode} (vom Ausgangston). ` + (chords > 1 && ST.len < chords * 16
-      ? `Die Folge hat ${chords} Akkorde (je 1 Takt) – mit ${chords * 16 > 32 ? 64 : 32} Steps läuft sie ganz durch.`
-      : 'Ein Muster ersetzt die Noten dieser Spur – danach unter NOTEN frei ändern.');
-  }
-  function applyPhrase(i) {
-    const r = synRow(), oldRoot = r.syn.root;
-    const g = SY.generate(SU.ph, i, r.syn.prog, ((r.syn.root % 12) + 12) % 12, ST.len, SU.oct);
-    r.steps = g.steps; SU.item = i;
-    if ($('#phSound').checked && g.sound && SY.PRESETS.some((p) => p.name === g.sound)) { r.syn.p = g.sound; r.syn.rev = null; r.syn.dly = null; r.syn.cut = 0; r.syn.mod = {}; }
-    // Ausgangston in die Mitte des Musters legen (gleiche Tonart)
-    const ns = []; r.steps.forEach((st) => { if (st) ns.push(...st.n); });
-    if (ns.length) { const mid = Math.round((Math.min(...ns) + Math.max(...ns)) / 2), pc = ((oldRoot % 12) + 12) % 12; let rt = mid - ((mid - pc + 120) % 12); if (mid - rt > 6) rt += 12; r.syn.root = rt; }
+  /* 🎲 Vorschlag: passendes Muster zum Sound (jeder Tipp ein anderes) */
+  $('#diceBtn').addEventListener('click', () => {
+    const r = synRow(), cat = PH_FOR[SY.catOf(r.syn.p)] || 'bass', items = SY.PHRASE_CATS.find((c) => c.id === cat).items;
+    SU.dice = ((SU.dice == null ? -1 : SU.dice) + 1) % items.length;
+    const keyPc = ((r.syn.root % 12) + 12) % 12, g = SY.generate(cat, SU.dice, r.syn.prog || 0, keyPc, ST.len, 0);
+    const ns = []; g.steps.forEach((st) => { if (st) ns.push(...st.n); });
+    const d = ns.length ? Math.round((r.syn.root - (Math.min(...ns) + Math.max(...ns)) / 2) / 12) * 12 : 0;
+    r.steps = g.steps.map((st) => (st ? Object.assign(st, { n: st.n.map((x) => x + d) }) : null));
     const st = r.steps.find(Boolean); if (st) r.syn.last = st.n.slice();
-    saveCur(); render(); renderSyn();
+    saveCur(); render(); renderSyn(); toast('Vorschlag: ' + items[SU.dice].name);
     if (!A.clip('seq')) A.preview(r, firstNotes(r), 0.5);
-  }
-  $('#phProg').addEventListener('change', (e) => { synRow().syn.prog = +e.target.value; saveCur(); if (SU.item >= 0) applyPhrase(SU.item); else renderSyn(); });
-  $('#phOct').addEventListener('change', (e) => { SU.oct = +e.target.value; if (SU.item >= 0) applyPhrase(SU.item); });
+  });
 
   /* Noten: Klavierrolle, Ausgangston ± 1 Oktave, Wischen = langer Ton, Akkord-Highlights */
   // Note n, die Schritt s klingen lässt: { s: Start, st } (Start selbst oder gehalten)
@@ -436,22 +419,7 @@
     SU.page = clamp(SU.page, 0, pages() - 1);
     const pg = $('#rollPages'); pg.innerHTML = ''; pg.hidden = ST.len <= 16;
     for (let p = 0; p < pages(); p++) { const b = el('button', p === SU.page ? 'on' : '', `${p * 16 + 1}–${p * 16 + 16}`); b.addEventListener('click', () => { SU.page = p; renderRoll(r); }); pg.appendChild(b); }
-    fillProgs($('#rollProg')); $('#rollProg').value = r.syn.prog;
-    const ch = SY.chordForBar(r, SU.page), all = SY.progChords(r), scale = SY.scalePcs(r);
-    const chips = $('#chordChips'); chips.innerHTML = ''; chips.appendChild(el('span', 'mini', `VORSCHLAG TAKT ${SU.page + 1}:`));
-    const seen = new Set();
-    all.forEach((c) => {
-      if (seen.has(c.name)) return; seen.add(c.name);
-      const b = el('button', c.name === ch.name ? 'sug' : '', c.name);
-      b.title = 'Akkord auf Schritt ' + (SU.page * 16 + 1) + ' setzen';
-      b.addEventListener('click', () => { // Akkord auf den ersten Schritt dieses Takts, 4 Schritte lang
-        const s = SU.page * 16, notes = SY.voiceChord(r, c);
-        notes.forEach((n) => cutAt(r, s, n));
-        r.steps[s] = { n: notes, g: 4, v: 0.85, s: false }; r.syn.last = notes.slice();
-        synPreview(r, notes, 0.6); renderRoll(r); touchSeq(r);
-      });
-      chips.appendChild(b);
-    });
+    const ch = SY.chordForBar(r, SU.page), scale = SY.scalePcs(r);
     const roll = $('#roll'); roll.innerHTML = '';
     const off = SU.page * 16, lo = r.syn.root - 12, hi = r.syn.root + 12;
     for (let n = hi; n >= lo; n--) {
@@ -467,7 +435,6 @@
     }
     paintPh();
   }
-  $('#rollProg').addEventListener('change', (e) => { const r = synRow(); r.syn.prog = +e.target.value; saveCur(); renderRoll(r); });
   let rd = null; // laufende Geste in der Klavierrolle
   const rollCell = (e) => { const t = document.elementFromPoint(e.clientX, e.clientY); return t && t.closest ? t.closest('#roll .n') : null; };
   $('#roll').addEventListener('pointerdown', (e) => {
@@ -520,6 +487,24 @@
     l.append(cap, inp); box.appendChild(l); return inp;
   }
   const ms = (v) => { const t = v < 1 ? Math.round(v * 1000) + ' ms' : v.toFixed(1) + ' s'; return t; };
+  // 4 einfache Regler: HELL · LÄNGE · HALL · ECHO
+  function renderSimple(r) {
+    const box = $('#simpleKnobs'); box.innerHTML = '';
+    const p = effP(r);
+    const mk = (label, val, min, max, set, fmt) => {
+      const l = el('label'), cap = el('span'), inp = el('input'); inp.type = 'range'; inp.min = min; inp.max = max; inp.step = 0.01; inp.value = val;
+      const show = () => { cap.textContent = label + ' · ' + fmt(+inp.value); }; show();
+      inp.addEventListener('input', () => { set(+inp.value); saveCur(); show(); });
+      inp.addEventListener('change', () => synPreview(r, null, 0.8));
+      l.append(cap, inp); box.appendChild(l);
+    };
+    const word = (v, a, b, c) => (v < 0.33 ? a : v < 0.66 ? b : c);
+    mk('HELL', p.flt.cut, 0.05, 1, (v) => SY.setPath(r.syn.mod, 'flt.cut', v), (v) => word(v, 'dumpf', 'mittel', 'hell'));
+    mk('LÄNGE', p.env.amp.r, 0, 1, (v) => { SY.setPath(r.syn.mod, 'env.amp.r', v); SY.setPath(r.syn.mod, 'env.amp.d', 0.15 + v * 0.6); }, (v) => word(v, 'kurz', 'mittel', 'lang'));
+    mk('HALL', p.fx.reverb.on ? p.fx.reverb.mix : 0, 0, 0.7, (v) => { SY.setPath(r.syn.mod, 'fx.reverb.on', v > 0.01); SY.setPath(r.syn.mod, 'fx.reverb.mix', v); }, (v) => (v < 0.01 ? 'aus' : Math.round(v / 0.7 * 100) + '%'));
+    mk('ECHO', p.fx.delay.on ? p.fx.delay.mix : 0, 0, 0.5, (v) => { SY.setPath(r.syn.mod, 'fx.delay.on', v > 0.01); SY.setPath(r.syn.mod, 'fx.delay.mix', v); }, (v) => (v < 0.01 ? 'aus' : Math.round(v / 0.5 * 100) + '%'));
+  }
+  $('#proBtn').addEventListener('click', () => { const h = $('#synSound'); h.hidden = !h.hidden; $('#proBtn').textContent = h.hidden ? 'PROFI: KURVEN & EFFEKTE ▾' : 'PROFI SCHLIESSEN ▴'; if (!h.hidden) renderSound(synRow()); });
   function renderSound(r) {
     $$('#envSel button').forEach((b) => b.classList.toggle('on', b.dataset.env === SU.env));
     const ek = $('#envKnobs'); ek.innerHTML = '';
@@ -547,7 +532,7 @@
     requestAnimationFrame(() => drawEnv(r));
   }
   $$('#envSel button').forEach((b) => b.addEventListener('click', () => { SU.env = b.dataset.env; renderSound(synRow()); }));
-  $('#soundReset').addEventListener('click', () => { const r = synRow(); r.syn.mod = {}; r.syn.cut = 0; r.syn.rev = null; r.syn.dly = null; saveCur(); renderSound(r); synPreview(r, null, 0.6); });
+  $('#soundReset').addEventListener('click', () => { const r = synRow(); r.syn.mod = {}; r.syn.cut = 0; r.syn.rev = null; r.syn.dly = null; saveCur(); renderSound(r); renderSimple(r); synPreview(r, null, 0.6); });
   // Hüllkurve: drei Punkte (Attack-Spitze, Decay/Sustain, Release-Ende)
   const cv = $('#envCv');
   function envGeom(r) {
@@ -597,7 +582,6 @@
   $('#synVol').addEventListener('input', (e) => { synRow().vol = +e.target.value; saveCur(); });
   $('#synVol').addEventListener('change', () => synPreview(synRow()));
   $('#synMute').addEventListener('click', () => { const r = synRow(); r.mute = !r.mute; saveCur(); render(); renderSyn(); });
-  $('#synSolo').addEventListener('click', () => { ST.solo = ST.solo === UI.edit ? null : UI.edit; render(); renderSyn(); });
   $('#synClear').addEventListener('click', () => { const r = synRow(); r.steps.fill(null); SU.item = -1; saveCur(); render(); renderSyn(); });
   $('#synDel').addEventListener('click', (e) => {
     const b = e.currentTarget;
