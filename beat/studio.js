@@ -130,6 +130,8 @@
       bass: ['Rolling Techno', 'Rolling Tech'], chords: ['Dub-Stabs', 'Dub Chord'], pad: 'Dark Drone', lead: 'Peak Time Lead', hook: 'Techno Riff', vox: 'v-techno' },
     electro: { name: 'Electro', bpm: 128, swing: 0, prog: 'i – iv – VII – III', drums: [['k-808', 'x.....x...x.....'], ['s-808', '....x.......x...'], ['h-crispy', 'x.xxx.x.x.xxx.x.', 0.5], ['o-808', '..x...x...x...x.', 0.6]],
       bass: ['Electro Funk', 'Pulse Funk'], chords: ['Offbeat-Stabs', 'Rave Stab'], pad: 'Sweep Pad', lead: 'Square Lead', hook: 'Rave Stab Hook', vox: 'v-electro' },
+    roll: { name: 'Rolling Tech House', bpm: 126, swing: 0.1, prog: 'i – VII', drums: [['k-roller', 'x...x...x...x...'], ['c-house', '....x.......x...'], ['o-house', '..x...x...x...x.', 0.5], ['p-shtight', 'xxxxxxxxxxxxxxxx', 0.32], ['p-congaslap', '.x....x..x...x..', 0.5], ['p-tumba', 'x.......x.x.....', 0.45]],
+      bass: ['Rolling Techno', 'Rolling Tech'], chords: ['Offbeat-Stabs', 'Dub Chord'], pad: 'Warm Pad', lead: 'Pluck', hook: 'Vocal-Chop Rhythm', vox: 'v-rapyo' },
     pop: { name: 'Pop', bpm: 112, swing: 0, major: true, prog: 'vi – IV – I – V', drums: [['k-house', 'x.....x...x.....'], ['s-house', '....x.......x...'], ['h-909', 'x.x.x.x.x.x.x.x.', 0.5], ['c-big', '....x.......x...', 0.55]],
       bass: ['Pumping 8tel', 'Pluck Bass'], chords: ['House-Piano', 'House Piano'], pad: 'Strings Ensemble', lead: 'Supersaw Lead', hook: 'Trance Lead', vox: 'v-yeah' },
   };
@@ -220,8 +222,10 @@
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: click, noiseSuppression: false, autoGainControl: true } });
     } catch (e) {
       const nf = e && e.name === 'NotFoundError';
-      $('#stuTime').textContent = nf ? 'KEIN MIKROFON GEFUNDEN' : 'MIKROFON ERLAUBEN – DANN NOCHMAL TIPPEN';
-      $('#stuMicHint').hidden = false;
+      // in der Claude-App ist das Mikrofon für Seiten gesperrt → ab jetzt nimmt der rote Knopf per Video (Kamera-App) auf
+      ST2.noMic = true;
+      $('#stuTime').textContent = nf ? 'KEIN MIKROFON – TIPP NOCHMAL: AUFNAHME PER VIDEO' : 'MIKROFON GESPERRT – TIPP NOCHMAL: AUFNAHME PER VIDEO';
+      $('#stuMicHint').hidden = false; $('#stuCamLbl').classList.add('on');
       return;
     }
     R.stream = stream; R.chunks = []; R.len = 0; R.on = true; R.sr = ctx.sampleRate;
@@ -278,7 +282,7 @@
 
   /* ---------- Datei laden ---------- */
   async function loadFile(f) {
-    A.unlock();
+    A.unlock(); $('#stuTime').textContent = 'LADE AUFNAHME …';
     try {
       const ab = await f.arrayBuffer();
       const buf = await new Promise((res, rej) => { const p = A.ctx.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); });
@@ -286,7 +290,7 @@
       for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) x[i] += d[i] / buf.numberOfChannels; }
       useRecording({ x, sr: buf.sampleRate, click: false });
       if (buf.length > n) toast('Nur die ersten ' + MAX_SEC + ' Sekunden werden verwendet', 2600);
-    } catch (e) { toast('Diese Datei kann ich nicht lesen', 2600); }
+    } catch (e) { $('#stuTime').textContent = 'DATEI NICHT LESBAR'; toast('Diese Datei kann ich nicht lesen – probier eine Sprachmemo (.m4a)', 3200); }
   }
 
   /* ---------- Aufnahme auswerten ---------- */
@@ -432,7 +436,8 @@
   /* ---------- Bedienung ---------- */
   function init() {
     if (!$('#stuRec')) return;
-    $('#stuRec').addEventListener('click', () => { if (R.on) stopRec(); else startRec(); });
+    $('#stuRec').addEventListener('click', () => { if (R.on) stopRec(); else if (ST2.noMic) $('#stuCam').click(); else startRec(); });
+    $('#stuCam').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) loadFile(f); e.target.value = ''; });
     $('#stuClick').addEventListener('click', () => { ST2.click = !ST2.click; $('#stuClick').classList.toggle('on', ST2.click); $('#stuClick').textContent = ST2.click ? `🥁 KLICK AN · ${A.bpm} BPM` : '🥁 KLICK: AUS'; });
     $('#stuFile').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) loadFile(f); e.target.value = ''; });
     $('#stuListen').addEventListener('click', () => { if (!ST2.recUrl) return; const a = $('#stuAudio'); a.src = ST2.recUrl; a.play().catch(() => {}); });

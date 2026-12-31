@@ -88,9 +88,10 @@
       <canvas id="stuWave" class="stu-wave"></canvas>
       <div class="stu-opts">
         <button id="stuClick" class="chip">🥁 KLICK: AUS</button>
-        <label class="chip">📁 DATEI<input type="file" id="stuFile" accept="audio/*" hidden></label>
+        <label class="chip" id="stuCamLbl">🎥 PER VIDEO<input type="file" id="stuCam" accept="video/*" capture="user" hidden></label>
+        <label class="chip">📁 DATEI<input type="file" id="stuFile" accept="audio/*,video/*" hidden></label>
       </div>
-      <p id="stuMicHint" class="muted" hidden>Kein Mikrofon? Wenn du gefragt wirst, erlaube es und tippe nochmal auf Aufnahme. In der Claude-App am Handy geht das Mikrofon evtl. nicht – dann im Browser (Safari/Chrome) öffnen oder eine Sprachmemo über „DATEI“ laden.</p>
+      <p id="stuMicHint" class="muted" hidden>In der Claude-App darf die Seite das Mikrofon nicht direkt benutzen. Deshalb: <b>🎥 PER VIDEO</b> (oder nochmal der rote Knopf) öffnet die Kamera – nimm einfach ein kurzes Video auf, ich benutze nur den Ton. Oder lade eine Sprachmemo über <b>📁 DATEI</b>.</p>
     </div>
     <div class="card" id="stuResult" hidden>
       <h3>DAS HABE ICH GEHÖRT</h3>
@@ -99,7 +100,7 @@
       <audio id="stuAudio" hidden></audio>
       <h3>STIL</h3>
       <div class="seg stu-styles" id="stuStyles">
-        <button data-s="house" class="on">HOUSE</button><button data-s="techno">TECHNO</button><button data-s="electro">ELECTRO</button><button data-s="pop">POP</button>
+        <button data-s="roll">ROLLING</button><button data-s="house" class="on">HOUSE</button><button data-s="techno">TECHNO</button><button data-s="electro">ELECTRO</button><button data-s="pop">POP</button>
       </div>
       <button id="stuBeat" class="big">🥁 BEAT DARAUS MACHEN</button>
       <button id="stuSong" class="big syn">🎤 GANZEN SONG MACHEN</button>

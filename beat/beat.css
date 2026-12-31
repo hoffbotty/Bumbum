@@ -275,3 +275,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, .bpm:focus-visi
 .stu-parts .part span { font-size: 11px; color: var(--mut); }
 .stu-parts .part.on { border-color: var(--acc); background: var(--acc-d, var(--el2)); }
 @media (prefers-reduced-motion: reduce) { .stu-rec.on span { animation: none; } }
+.stu-styles button { padding: 8px 4px; font-size: 12px; }
+#stuCamLbl.on { border-color: var(--acc); color: var(--acc); animation: blink 1s steps(2) 4; }
+.stu-opts { flex-wrap: wrap; justify-content: center; }

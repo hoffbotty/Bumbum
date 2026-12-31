@@ -554,6 +554,75 @@ SAMPLES.update({
 })
 
 
+# ---------------------------------------------------------------- ROLLING TECH HOUSE (Pack 2)
+# Treibende, perkussive Tech-House-Sounds: knackige Kick, rollende Bässe, Latin-Percussion, Rap-Chops.
+def rap(text, voice, speed, pitch, kind='dry'):
+    x = tts(text, voice, speed, pitch)
+    x = sat(fft_filter(x, lo=220, hi=6500) * 2.2, 1.6)          # trocken, nach vorne, leicht zerrig
+    if kind == 'low':
+        x = sat(fft_filter(resample(x, 0.84), lo=120, hi=5000) * 1.6, 1.4)
+    if kind == 'tele':
+        x = sat(fft_filter(x, lo=600, hi=3200, slope=3) * 3, 2.2)
+    if kind == 'stut':
+        c = x[: int(0.085 * SR)] * np.clip((0.085 - t_axis(0.085)) / 0.012, 0, 1)
+        gap = np.zeros(int(0.03 * SR))
+        x = np.concatenate([c, gap, c, gap, c, gap, x])
+    return verb(double(x) * 0.7, 0.5, 7000, 0.1)
+
+
+def tech_stab():
+    t = t_axis(0.35)
+    x = chord_saws((A3, A3 + 3, A3 + 7, A3 + 10), 0.35, 0.008, 3)
+    x = fft_filter(x, hi=2600, slope=3) * np.exp(-t / 0.07)
+    return verb(x, 0.9, 5000, 0.25)
+
+
+def timbale(f):
+    x = drum_tone(f, 0.11, 1.08, 0.004, 0.25, 0.5, 0.7)
+    ring = metal(0.5) if callable(metal) else 0
+    t = t_axis(0.5)
+    try:
+        x = x + 0.12 * fft_filter(np.resize(ring, len(t)), lo=3000) * np.exp(-t / 0.05)
+    except Exception:
+        pass
+    return x
+
+
+def roll_bass(note, dur, cut0, dec, amp_dec, sub):
+    return sat(filt_env_saw(n2f(note), dur, cut0, 110, dec, 7, None, amp_dec, 48, sub) * 1.3, 1.5)
+
+
+SAMPLES.update({
+    'kick_roller': lambda: kick(52, 260, 0.011, 0.2, 0.03, 0.7, 1.9, 0.42),
+    'kick_roller_sub': lambda: kick(47, 240, 0.014, 0.3, 0.05, 0.45, 1.6, 0.6, 0.35),
+    'bass_roller': lambda: roll_bass(A1, 0.24, 1500, 0.04, 0.1, 0.7),
+    'bass_roller_rubber': lambda: roll_bass(A1, 0.42, 900, 0.09, 0.2, 0.9),
+    'bass_roller_hi': lambda: roll_bass(A2, 0.18, 2600, 0.03, 0.07, 0.4),
+    'perc_conga_slap': lambda: drum_tone(390, 0.045, 1.5, 0.004, 0.55, 0.3) * 0.9,
+    'perc_conga_mute': lambda: drum_tone(300, 0.028, 1.3, 0.004, 0.3, 0.2),
+    'perc_conga_tumba': lambda: drum_tone(175, 0.2, 1.25, 0.008, 0.1, 0.6),
+    'perc_bongo_hi': lambda: drum_tone(620, 0.05, 1.35, 0.004, 0.25, 0.25),
+    'perc_timbale_hi': lambda: timbale(760),
+    'perc_timbale_lo': lambda: timbale(520),
+    'perc_tom_tribal': lambda: sat(drum_tone(130, 0.24, 1.45, 0.02, 0.1, 0.8) * 1.4, 1.3),
+    'perc_shaker_tight': lambda: fft_filter(noise(0.07), lo=6500, hi=15000, slope=3) * np.exp(-t_axis(0.07) / 0.018),
+    'perc_rim_tight': lambda: sat(drum_tone(1900, 0.008, 1.0, 0.01, 0.5, 0.1) + 0.6 * drum_tone(520, 0.008, 1.0, 0.01, 0, 0.1), 2.4),
+    'stab_tech_m7': tech_stab,
+    'vox_rap_yo': lambda: rap('yo!', 'en-us+m3', 150, 35),
+    'vox_rap_what': lambda: rap('what!', 'en-us+m1', 160, 40),
+    'vox_rap_uhhuh': lambda: rap('uh huh', 'en-us+m3', 150, 30, 'low'),
+    'vox_rap_go': lambda: rap('go go go', 'en-us+m7', 190, 45),
+    'vox_rap_roll': lambda: rap('roll it', 'en-us+m3', 150, 30, 'low'),
+    'vox_rap_loose': lambda: rap('get loose', 'en-us+m2', 150, 35),
+    'vox_rap_shake': lambda: rap('shake it', 'en-us+m3', 160, 45, 'tele'),
+    'vox_rap_party': lambda: rap('party people', 'en-us+m1', 170, 40, 'tele'),
+    'vox_rap_play': lambda: rap('play', 'en-us+m3', 150, 30, 'stut'),
+    'vox_rap_ha': lambda: rap('ha!', 'en-us+m3', 160, 50),
+    'vox_rap_cantstop': lambda: rap('dont stop', 'en-us+m2', 160, 35, 'stut'),
+    'vox_rap_groove': lambda: rap('feel the groove', 'en-us+m3', 150, 30, 'low'),
+})
+
+
 if __name__ == '__main__':
     only = sys.argv[1:]
     for name, fn in SAMPLES.items():

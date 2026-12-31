@@ -210,5 +210,9 @@
       () => synRow('bass', idx('bass', 'Electro Funk'), prog('i – iv – VII – III'), 64, 'Pulse Funk', { vol: 0.72 }),
       () => synRow('hook', idx('hook', 'Techno Riff'), prog('i – iv – VII – III'), 64, 'Square Lead', { vol: 0.42, syn: { dly: 0.22 } }),
     ], { tip: 'Electro mit Funk-Bass und Square-Lead' }));
+    add(withSynth('Rolling Synth Groove', pre('ROLLING TECH HOUSE', 'Rolling Groove 126'), [
+      () => synRow('bass', idx('bass', 'Rolling Techno'), prog('i – VII'), 64, 'Rolling Tech', { vol: 0.72 }),
+      () => synRow('hook', idx('hook', 'Vocal-Chop Rhythm'), prog('i – VII'), 64, 'Pluck', { vol: 0.42, syn: { dly: 0.25 } }),
+    ], { tip: 'Rolling Tech House mit Synth-Bass zum Umbauen – tippe auf die Bass-Spur und verschieb die Noten' }));
   } catch (e) { console.warn('Synth-Presets', e); }
 })();
