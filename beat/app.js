@@ -992,5 +992,9 @@
 
   render(); requestAnimationFrame(frame);
   window.BEATAPP = { A, SY, openSyn, get ST() { return ST; }, get LIB() { return LIB; }, get PAD() { return PAD; }, setBpm, playSeq, showView, launchPad, saveBeat, setLen, loadBeat,
-    pick: (i, id) => { UI.edit = i; return pick(B.sound(id)); }, toMp3 };
+    pick: (i, id) => { UI.edit = i; return pick(B.sound(id)); }, toMp3, saveFile, fileName, toast, render, fixBeat,
+    // Studio: Beats speichern (gleicher Name wird ersetzt) und Pads belegen
+    addBeats(list) { return list.map((b) => { const x = fixBeat(JSON.parse(JSON.stringify(b))); const i = LIB.findIndex((y) => y.name === x.name); x.id = i >= 0 ? LIB[i].id : uid(); if (i >= 0) LIB[i] = x; else LIB.push(x); return x; }).map((x) => (saveLib(), x)); },
+    setPads(map) { Object.assign(PAD.pads, map); savePad(); if (UI.view === 'vPad') renderPads(); },
+    refresh() { LIB = LIB.map(fixBeat); A.loadBeat(ST); if (UI.view === 'vSeq') render(); } };
 })();

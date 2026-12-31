@@ -14,8 +14,9 @@
     { id: 'kick', label: 'KICK' }, { id: 'rumble', label: 'RUMBLE' }, { id: 'bass', label: 'BASS' }, { id: 'clap', label: 'CLAP' },
     { id: 'snare', label: 'SNARE' }, { id: 'hat', label: 'HAT' }, { id: 'ohat', label: 'OPEN HAT' }, { id: 'cym', label: 'RIDE/CRASH' },
     { id: 'perc', label: 'PERC' }, { id: 'stab', label: 'CHORDS' }, { id: 'vox', label: 'VOCALS' }, { id: 'fx', label: 'FX' },
+    { id: 'mine', label: 'MEINE' },
   ];
-  const LVL = { kick: 0.86, rumble: 0.72, bass: 0.7, clap: 0.72, snare: 0.66, hat: 0.56, ohat: 0.56, cym: 0.48, perc: 0.56, stab: 0.52, vox: 0.62, fx: 0.52 };
+  const LVL = { kick: 0.86, rumble: 0.72, bass: 0.7, clap: 0.72, snare: 0.66, hat: 0.56, ohat: 0.56, cym: 0.48, perc: 0.56, stab: 0.52, vox: 0.62, fx: 0.52, mine: 0.8 };
   const CHOKE = { hat: 1, ohat: 1 };
 
   /* [id, Kategorie, Name, Datei ('d/..' = Dark-Pack, sonst lib), Stile, Extras] */
@@ -178,6 +179,13 @@
     'o-ride': 'y-ride', 'p-stab': 'a-dark', 'p-tom': 'p-tomdark', 'p-cow': 'p-cowbell', 'f-crash': 'y-noise' };
   Object.keys(OLD).forEach((k) => { if (!IDX[k]) IDX[k] = IDX[OLD[k]]; });
   B.sound = (id) => IDX[id] || B.SOUNDS[0];
+  // eigene Aufnahmen (Aufnahmestudio) als Sound anmelden
+  B.addSound = function (id, name, url) {
+    const snd = { id, cat: 'mine', name, kind: 'Aufnahme', styles: ['house', 'tech', 'techno', 'electro'],
+      track: Object.assign(sampleTrack('mine', 'mine', {}), { sample: { name, url, start: 0, end: 1, reverse: false, norm: true } }) };
+    const i = B.SOUNDS.findIndex((x) => x.id === id); if (i >= 0) B.SOUNDS[i] = snd; else B.SOUNDS.push(snd);
+    IDX[id] = snd; return snd;
+  };
   B.catLabel = (id) => (B.CATS.find((c) => c.id === B.sound(id).cat) || { label: 'SPUR' }).label;
 
   /* ---------- Beats ---------- */

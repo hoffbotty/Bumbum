@@ -248,3 +248,30 @@ button:focus-visible, input:focus-visible, select:focus-visible, .bpm:focus-visi
 .linkbtn { background: none; border: 0; color: var(--mut); font-weight: 800; font-size: 12px; text-align: left; padding: 4px 0; min-height: 32px; }
 .rootpick .keys { flex: 1; height: 70px; }
 .knobs.simple label { font-size: 12px; }
+
+/* ---------- Studio ---------- */
+.stu-intro { margin: 4px 0 0; }
+.stu-recwrap { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 18px; }
+.stu-rec { width: 132px; height: 132px; border-radius: 50%; border: 6px solid var(--line); background: var(--el); display: grid; place-items: center; padding: 0; transition: transform .1s; }
+.stu-rec span { width: 70px; height: 70px; border-radius: 50%; background: #ff3b3b; transition: border-radius .15s, width .15s, height .15s; box-shadow: 0 0 0 0 rgba(255,59,59,.5); }
+.stu-rec:active { transform: scale(.96); }
+.stu-rec.on { border-color: #ff3b3b; }
+.stu-rec.on span { width: 46px; height: 46px; border-radius: 10px; animation: recpulse 1.2s ease-out infinite; }
+@keyframes recpulse { 0% { box-shadow: 0 0 0 0 rgba(255,59,59,.55); } 100% { box-shadow: 0 0 0 26px rgba(255,59,59,0); } }
+.stu-time { font-weight: 900; font-size: 14px; letter-spacing: .02em; text-align: center; color: var(--txt); min-height: 18px; }
+.stu-wave { width: 100%; height: 70px; background: var(--el); border-radius: 12px; }
+.stu-opts { display: flex; gap: 8px; }
+.stu-opts label { cursor: pointer; display: inline-flex; align-items: center; }
+#stuFound { display: flex; flex-direction: column; gap: 8px; }
+.stu-line { display: flex; gap: 10px; font-size: 14px; line-height: 1.35; }
+.stu-line span:first-child { flex: none; width: 22px; text-align: center; }
+.stu-styles { display: flex; }
+.stu-styles button { flex: 1; }
+.big.syn { background: var(--syn); color: var(--on-syn, #fff); }
+.big.alt { background: none; color: var(--txt); border: 2px solid var(--acc); }
+.stu-parts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.stu-parts .part { background: var(--el); border-radius: 10px; padding: 10px 8px; display: flex; flex-direction: column; gap: 2px; border: 2px solid transparent; }
+.stu-parts .part b { font-size: 13px; font-weight: 900; }
+.stu-parts .part span { font-size: 11px; color: var(--mut); }
+.stu-parts .part.on { border-color: var(--acc); background: var(--acc-d, var(--el2)); }
+@media (prefers-reduced-motion: reduce) { .stu-rec.on span { animation: none; } }

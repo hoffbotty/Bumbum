@@ -78,6 +78,42 @@
     </div>
   </section>
 
+  <!-- STUDIO -->
+  <section class="view" id="vStu" hidden>
+    <h1 class="title static">STUDIO</h1>
+    <p class="muted stu-intro">Beatboxe, summ eine Melodie, klopf auf den Tisch – BUMBUM macht daraus einen Beat oder einen ganzen Song.</p>
+    <div class="stu-recwrap">
+      <button id="stuRec" class="stu-rec" aria-label="Aufnahme starten oder stoppen"><span></span></button>
+      <div id="stuTime" class="stu-time">TIPPEN ZUM AUFNEHMEN · MAX. 12 s</div>
+      <canvas id="stuWave" class="stu-wave"></canvas>
+      <div class="stu-opts">
+        <button id="stuClick" class="chip">🥁 KLICK: AUS</button>
+        <label class="chip">📁 DATEI<input type="file" id="stuFile" accept="audio/*" hidden></label>
+      </div>
+      <p id="stuMicHint" class="muted" hidden>Kein Mikrofon? Wenn du gefragt wirst, erlaube es und tippe nochmal auf Aufnahme. In der Claude-App am Handy geht das Mikrofon evtl. nicht – dann im Browser (Safari/Chrome) öffnen oder eine Sprachmemo über „DATEI“ laden.</p>
+    </div>
+    <div class="card" id="stuResult" hidden>
+      <h3>DAS HABE ICH GEHÖRT</h3>
+      <div id="stuFound"></div>
+      <button id="stuListen" class="chip">▶ AUFNAHME ANHÖREN</button>
+      <audio id="stuAudio" hidden></audio>
+      <h3>STIL</h3>
+      <div class="seg stu-styles" id="stuStyles">
+        <button data-s="house" class="on">HOUSE</button><button data-s="techno">TECHNO</button><button data-s="electro">ELECTRO</button><button data-s="pop">POP</button>
+      </div>
+      <button id="stuBeat" class="big">🥁 BEAT DARAUS MACHEN</button>
+      <button id="stuSong" class="big syn">🎤 GANZEN SONG MACHEN</button>
+      <p class="muted">Beat: deine Sounds + Drums, Bass, Akkorde – öffnet im Sequencer.<br>Song: Intro, Strophe, Refrain, Break, Refrain, Outro – auch auf dem Launchpad (rechte Spalte).</p>
+    </div>
+    <div class="card" id="stuSongCard" hidden>
+      <h3>DEIN SONG</h3>
+      <p class="muted" id="stuSongInfo"></p>
+      <div class="stu-parts" id="stuParts"></div>
+      <button id="stuPlaySong" class="big">▶ SONG ABSPIELEN</button>
+      <button id="stuSongMp3" class="big alt">SONG ALS MP3 SPEICHERN</button>
+    </div>
+  </section>
+
   <!-- EXPORT -->
   <section class="view" id="vExp" hidden>
     <h1 class="title static">EXPORT</h1>
@@ -115,6 +151,7 @@
   <nav class="tabs" id="tabs">
     <button data-view="vSeq" class="on">SEQUENCER</button>
     <button data-view="vPad">LAUNCHPAD</button>
+    <button data-view="vStu">STUDIO</button>
     <button data-view="vExp">EXPORT</button>
   </nav>
 </main>
@@ -277,5 +314,6 @@
 <script src="beat/synth.js"></script>
 <script src="beat/audio.js"></script>
 <script src="beat/app.js"></script>
+<script src="beat/studio.js"></script>
 </body>
 </html>
